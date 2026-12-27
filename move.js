@@ -3,7 +3,7 @@
    How     : ที่อยู่เดิมแสดงแถบ "ย้ายงาน" → เปิดที่อยู่ใหม่ (?move=1) → ส่งงานที่เปิดอยู่ด้วย postMessage
              ที่อยู่ใหม่รับงาน ใส่ลงแอป แล้วบันทึกลงเครื่อง; ตรวจ origin ทั้งสองฝั่ง
              ถ้าส่งไม่ได้ ใช้ปุ่ม "บันทึก" ได้ไฟล์ .json แล้วเปิดไฟล์นั้นที่ที่อยู่ใหม่แทน
-   Uses    : state, startCourse, cleanProject, hasWork, STORE_KEY, toast จาก index.html */
+   Uses    : state, cleanProject, importProject, toast จาก index.html */
 (function () {
   "use strict";
   const OLD_ORIGIN = "https://patsin1981.github.io";
@@ -15,7 +15,7 @@
     d.id = "move-bar";
     d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:20000;max-width:560px;margin:0 auto;background:#fff;color:#1d2321;" +
-      "border:1px solid #d6311f;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.3)";
+      "border:1px solid #1668E3;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.3)";
     const p = document.createElement("div");
     p.textContent = text;
     d.appendChild(p);
@@ -36,10 +36,10 @@
     const b = bar("Map Editor ย้ายไปที่ mapeditor.trackgridstudio.com แล้ว กด \"ย้ายงาน\" เพื่อส่งงานที่เปิดอยู่ไปที่อยู่ใหม่");
     const go = button("ย้ายงาน", true, () => {
       const w = window.open(NEW_ORIGIN + "/?move=1", "_blank");
-      if (!w) { b.say("เปิดหน้าใหม่ไม่ได้ ให้กด \"บันทึก\" แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com แทน"); return; }
+      if (!w) { b.say("เปิดหน้าใหม่ไม่ได้ ให้บันทึกเป็นไฟล์ (แชร์ > ไฟล์งาน) แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com แทน"); return; }
       b.say("กำลังส่งงานไปที่อยู่ใหม่...");
       const timer = setTimeout(() => {
-        b.say("หน้าใหม่ไม่ตอบ ให้เปิดที่อยู่เดิมในเบราว์เซอร์แล้วลองอีกครั้ง หรือกด \"บันทึก\" แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com");
+        b.say("หน้าใหม่ไม่ตอบ ให้เปิดที่อยู่เดิมในเบราว์เซอร์แล้วลองอีกครั้ง หรือบันทึกเป็นไฟล์ (แชร์ > ไฟล์งาน) แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com");
       }, 20000);
       const onMsg = (e) => {
         if (e.origin !== NEW_ORIGIN || e.source !== w || !e.data) return;
@@ -51,7 +51,7 @@
           if (e.data.t === "me-move-done") {
             b.say("ย้ายงานเรียบร้อย ใช้ต่อที่ mapeditor.trackgridstudio.com ได้เลย ถ้าติดตั้งแอปไว้ ให้ติดตั้งใหม่จากที่อยู่ใหม่");
             go.remove();
-          } else b.say("ยกเลิกแล้ว งานที่ที่อยู่ใหม่ไม่เปลี่ยน");
+          } else b.say("ย้ายไม่สำเร็จ ให้บันทึกเป็นไฟล์แล้วเปิดไฟล์นั้นที่ที่อยู่ใหม่");
         }
       };
       window.addEventListener("message", onMsg);
@@ -76,18 +76,8 @@
       clearTimeout(timer);
       b.el.remove();
       const data = cleanProject(e.data.data);
-      if (e.data.v !== 1 || !data ||
-          (hasWork() && !confirm(`ที่นี่มีงาน "${state.name}" อยู่แล้ว แทนที่ด้วย "${data.name}" จากที่อยู่เดิมไหม`))) {
-        from.postMessage({ t: "me-move-cancel" }, OLD_ORIGIN);
-        return;
-      }
-      Object.assign(state, data);
-      startCourse(true);
-      try {
-        localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, data: state }));
-      } catch (err) {
-        console.warn("move: save failed", err);
-        toast("รับงานแล้ว แต่บันทึกลงเครื่องไม่สำเร็จ ให้กดบันทึกเป็นไฟล์");
+      // เข้าเป็นงานใหม่ใน "งานของฉัน" งานที่มีอยู่แล้วไม่ถูกแตะ
+      if (e.data.v !== 1 || !data || !importProject(data)) {
         from.postMessage({ t: "me-move-cancel" }, OLD_ORIGIN);
         return;
       }

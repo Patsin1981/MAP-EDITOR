@@ -65,63 +65,15 @@ Can be deployed to any static hosting:
 
 ## Configuration
 
-### App Settings (in index.html)
-Located in the STATE section of index.html:
-```javascript
-const state = {
-  name: DEFAULT_NAME,
-  track: DEFAULT_TRACK,
-  width: 8,
-  shift: 0,
-  smooth: 10,
-  style: "kerb",
-  lw: 3.5,
-  showCenter: false,
-  showKm: true,
-  sections: [],
-  items: [],
-  iconSize: 28,
-  adjL: {},
-  adjR: {},
-  handleStep: 20,
-  title: DEFAULT_NAME,
-  subtitle: "ผังสนามแข่งขัน",
-  autosave: true,  // Auto-save to localStorage
-};
-```
+### โครงของ index.html (รุ่นหน้าตาใหม่)
+- งาน 1 งาน = object `state` มี `kind`: `way` แผนที่บอกทาง, `trip` ทริป, `plan` ผังงาน, `race` สนามแข่ง (ดู `KINDS` ว่าแต่ละแบบโชว์เครื่องมืออะไร)
+- ข้อมูลที่เข้าแอปทุกทาง (ไฟล์ ลิงก์ ที่เก็บในเครื่อง ย้ายที่อยู่) ต้องผ่าน `cleanProject()` เพิ่ม field ใหม่ใน `state` ต้องเพิ่มที่ `blank()` และ `cleanProject()` ด้วย
+- แก้ข้อมูลแล้วเรียก `persist()` เสมอ: เก็บประวัติย้อนกลับและบันทึกลงเครื่องในจุดเดียว
+- เก็บหลายงานใน localStorage: `me.index`, `me.p.<id>`, `me.cur` (`course-builder-v1` คือรุ่นเก่า อ่านครั้งเดียว)
+- การแตะแผนที่ทุกโหมดผ่าน `onMapTap()`; เปิด/ปิดโหมดด้วย `setMode()` / `endMode()`
+- เพิ่ม/แก้ไฟล์แล้วให้เพิ่มเลข `CACHE_NAME` ใน `sw.js`
 
-### Settings Tab
-The app has a "ตั้งค่า" (Settings) tab with:
-- **Auto-save toggle**: Enable/disable automatic saving to localStorage
-- **App info**: Version, fonts, map provider
-- **Clear storage**: Button to clear all saved data from localStorage
-
-### Default Track
-The default GPS track is defined in `DEFAULT_TRACK` constant at the top of the script section.
-
-## Verification
-
-After making changes:
-1. Test locally by opening `index.html` in browser
-2. Check console for errors (F12 → Console)
-3. Test all features:
-   - Load GPX files
-   - Adjust road edges
-   - Place equipment
-   - Export PNG
-   - Undo/Redo
-   - Share link
-4. Test on mobile (responsive design)
-
-## Known Limitations
-- Single file architecture (harder to maintain for large projects)
-- No build process
-- Depends on external CDNs (Leaflet, Google Fonts)
-- LocalStorage size limit (~5MB)
-- URL parameter length limit (~2000 characters for share links)
-
-## Future Improvements
-- Consider splitting into separate files if code grows too large
-- Add unit tests
-- Add more export formats (PDF, SVG)
-- Add multi-language support (i18n)
+### บริการภายนอกและเงื่อนไข
+- ค้นหา: Nominatim https://operations.osmfoundation.org/policies/nominatim/ ไม่เกิน 1 ครั้ง/วินาทีรวมผู้ใช้ทุกคน ห้ามค้นระหว่างพิมพ์
+- พื้นแผนที่ถนน: OpenStreetMap https://operations.osmfoundation.org/policies/tiles/ ห้ามโหลดเก็บไว้ใช้ออฟไลน์
+- ดาวเทียม/แบบเรียบ: Esri ต้องเช็คเงื่อนไขก่อนเปิดใช้เชิงพาณิชย์

@@ -1,12 +1,12 @@
 {
-  "name": "Map Editor - เครื่องมือแก้ไขแผนที่",
+  "name": "Map Editor - ทำแผนที่ของตัวเอง",
   "short_name": "Map Editor",
-  "description": "เครื่องมือแก้ไขแผนที่และสร้างแผนผัง พร้อมแผนที่ดาวเทียม",
+  "description": "วาดเส้นทาง ปักหมุด ใส่ข้อความ แล้วบันทึกเป็นรูปหรือส่งลิงก์",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#121514",
-  "theme_color": "#d6311f",
+  "background_color": "#0B1D38",
+  "theme_color": "#0B1D38",
   "orientation": "any",
   "icons": [
     {
