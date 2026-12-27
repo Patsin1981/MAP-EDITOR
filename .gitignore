@@ -12,3 +12,7 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Wrangler
+.wrangler/
+node_modules/

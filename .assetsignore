@@ -1,0 +1,9 @@
+# ไฟล์ใน repo ที่ไม่เอาขึ้นเว็บ (รูปแบบเดียวกับ .gitignore)
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+wrangler.jsonc
+*.md
+node_modules

@@ -766,7 +766,7 @@ function loadSaved() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    if (saved && saved.v === 1 && saved.data && saved.data.name === state.name) Object.assign(state, saved.data);
+    if (saved && saved.v === 1 && Array.isArray(saved.data?.track) && saved.data.track.length >= 2) Object.assign(state, saved.data);
   } catch (e) { console.warn("Failed to load saved state:", e); }
 }
 function persist() {
@@ -1689,5 +1689,6 @@ document.querySelectorAll("input[name='units']").forEach(radio => {
   });
 });
 </script>
+<script src="move.js"></script>
 </body>
 </html>

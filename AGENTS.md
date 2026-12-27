@@ -45,7 +45,12 @@ Since this is a static HTML file, you can test it by:
 
 ## Deployment
 
-### GitHub Pages
+### Cloudflare Workers (ที่อยู่จริง)
+- https://mapeditor.trackgridstudio.com (config: `wrangler.jsonc`, `.assetsignore`, `_headers`)
+- push ขึ้น `main` = deploy อัตโนมัติ
+- `move.js` ย้ายงานใน localStorage จาก GitHub Pages มาที่อยู่ใหม่ ห้ามลบจนกว่าจะปิด GitHub Pages
+
+### GitHub Pages (ที่อยู่เดิม)
 1. Push to GitHub repository
 2. Enable GitHub Pages in Settings
 3. Deploy from branch: `main` or `master`
@@ -56,7 +61,7 @@ Can be deployed to any static hosting:
 - Netlify
 - Vercel
 - Cloudflare Pages
-- GitHub Pages (recommended)
+- GitHub Pages
 
 ## Configuration
 
