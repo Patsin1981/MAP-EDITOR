@@ -1,4 +1,4 @@
-const CACHE_NAME = 'map-editor-v7';
+const CACHE_NAME = 'map-editor-v8';
 
 // ไฟล์ของแอป (โดเมนเดียวกัน) — ใช้ network-first เพื่อให้ได้เวอร์ชันล่าสุดเสมอ
 // ถ้าออฟไลน์ค่อยใช้ของที่ cache ไว้

@@ -3,19 +3,12 @@
    How     : ที่อยู่เดิมแสดงแถบ "ย้ายงาน" → เปิดที่อยู่ใหม่ (?move=1) → ส่งงานที่เปิดอยู่ด้วย postMessage
              ที่อยู่ใหม่รับงาน ใส่ลงแอป แล้วบันทึกลงเครื่อง; ตรวจ origin ทั้งสองฝั่ง
              ถ้าส่งไม่ได้ ใช้ปุ่ม "บันทึก" ได้ไฟล์ .json แล้วเปิดไฟล์นั้นที่ที่อยู่ใหม่แทน
-   Uses    : state, startCourse, saveState, STORE_KEY, DEFAULT_TRACK, toast จาก index.html */
+   Uses    : state, startCourse, cleanProject, hasWork, STORE_KEY, toast จาก index.html */
 (function () {
   "use strict";
   const OLD_ORIGIN = "https://patsin1981.github.io";
   const NEW_ORIGIN = "https://mapeditor.trackgridstudio.com";
   const HIDE_KEY = "course-builder-moveHide";   // กด "ภายหลัง" = ซ่อนแถบ 1 วัน
-
-  const isProject = (d) => !!d && Array.isArray(d.track) && d.track.length >= 2;
-  // มีงานที่ผู้ใช้ทำไว้จริงไหม (ไม่ใช่สนามตัวอย่างที่ยังไม่แก้)
-  function hasWork(d) {
-    return JSON.stringify(d.track) !== JSON.stringify(DEFAULT_TRACK) || d.sections.length > 0 ||
-      d.items.some((i) => i.type !== "start") || Object.keys(d.adjL).length > 0 || Object.keys(d.adjR).length > 0;
-  }
 
   function bar(text) {
     const d = document.createElement("div");
@@ -82,13 +75,12 @@
       window.removeEventListener("message", onMsg);
       clearTimeout(timer);
       b.el.remove();
-      const data = e.data.data;
-      if (e.data.v !== 1 || !isProject(data) ||
-          (hasWork(state) && !confirm(`ที่นี่มีงาน "${state.name}" อยู่แล้ว แทนที่ด้วย "${data.name}" จากที่อยู่เดิมไหม`))) {
+      const data = cleanProject(e.data.data);
+      if (e.data.v !== 1 || !data ||
+          (hasWork() && !confirm(`ที่นี่มีงาน "${state.name}" อยู่แล้ว แทนที่ด้วย "${data.name}" จากที่อยู่เดิมไหม`))) {
         from.postMessage({ t: "me-move-cancel" }, OLD_ORIGIN);
         return;
       }
-      saveState();
       Object.assign(state, data);
       startCourse(true);
       try {
