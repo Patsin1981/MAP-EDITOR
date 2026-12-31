@@ -55,6 +55,15 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .edge-handle.moved span { background: #E5482D; border-color: #fff; }
 .vertex { display: grid; place-items: center; }
 .vertex span { border-color: var(--blue); }
+.vertex.move span { width: 28px; height: 28px; background: var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16M4 12h16M9.500 6.500L12 4l2.500 2.500M9.500 17.500L12 20l2.500-2.500M6.500 9.500L4 12l2.500 2.500M17.500 9.500L20 12l-2.500 2.500'/%3E%3C/svg%3E") center/20px no-repeat; border-color: #fff; }
+.arrow-head { pointer-events: none !important; }
+.area-name { pointer-events: none !important; }
+.area-name > div { position: absolute; transform: translate(-50%, -50%); background: #fff; color: var(--ink); font: 600 14px/1.5 var(--font); padding: 1px 9px; border-radius: 7px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.area-name.on > div { transform: translate(-50%, 20px); }
+#map.sketch { touch-action: none !important; cursor: crosshair; }
+#loupe { position: fixed; z-index: 1060; width: 132px; height: 132px; border-radius: 50%; overflow: hidden; border: 3px solid #fff; box-shadow: 0 3px 14px rgba(11,29,56,.45); pointer-events: none; background: #DDE3EA; }
+#loupe-map { width: 64px; height: 64px; transform: scale(2); transform-origin: 0 0; }
+#loupe::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#E5482D, #E5482D) center/2px 26px no-repeat, linear-gradient(#E5482D, #E5482D) center/26px 2px no-repeat; }
 .pin { background: none; border: 0; }
 .pin svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 .pin.on svg, .label.on > div { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 8px; }
@@ -236,18 +245,30 @@ table.sections input { width: 100%; padding: 0 6px; }
   <div id="sheet-body">
 
     <div class="pane" data-pane="route">
-      <div class="sec">
+      <div class="sec" id="draw-new"><p class="hint">เลือกแบบ แล้ววาดบนแผนที่ได้เลย แตะของที่วาดไว้เพื่อแก้</p><div class="cards three" id="draw-kinds"></div></div>
+      <div class="sec" id="line-edit">
         <p class="hint" id="line-info"></p>
         <div class="row">
-          <button class="btn primary grow" id="btn-draw" type="button">วาดเส้นใหม่</button>
           <button class="btn grow" id="btn-line-more" type="button">วาดต่อ</button>
-          <button class="btn danger" id="btn-line-del" type="button">ลบเส้น</button>
+          <button class="btn danger grow" id="btn-line-del" type="button">ลบเส้น</button>
         </div>
+        <label class="check">หัวลูกศรที่ปลายเส้น<input id="in-arrow" type="checkbox"></label>
       </div>
       <div class="sec"><h3>แบบเส้น</h3><div class="cards" id="line-dash"></div></div>
       <div class="sec"><h3>สี</h3><div class="swatches" id="line-color"></div></div>
       <div class="sec"><h3>ขนาด</h3><div class="seg" id="line-width"></div></div>
       <button class="btn" id="btn-gpx-line" type="button">นำเข้าเส้นจากไฟล์ GPX</button>
+    </div>
+
+    <div class="pane" data-pane="area">
+      <div class="sec">
+        <h3><label for="area-text">ชื่อพื้นที่</label></h3>
+        <input class="full" id="area-text" type="text" placeholder="เช่น โซนอาหาร" autocomplete="off">
+        <p class="hint" id="area-info"></p>
+      </div>
+      <div class="sec"><h3>สี</h3><div class="swatches" id="area-color"></div></div>
+      <div class="sec"><h3>พื้น</h3><div class="seg" id="area-fill"></div></div>
+      <button class="btn danger" id="btn-area-del" type="button">ลบพื้นที่นี้</button>
     </div>
 
     <div class="pane" data-pane="pin">
@@ -377,6 +398,7 @@ table.sections input { width: 100%; padding: 0 6px; }
   </div>
 </section>
 
+<div id="loupe" hidden aria-hidden="true"><div id="loupe-map"></div></div>
 <input id="file-json" type="file" accept=".json,application/json" hidden>
 <input id="file-gpx" type="file" accept=".gpx" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -419,7 +441,8 @@ function setBase(key) {
   baseKey = key;
 }
 
-const roadLayer = L.layerGroup().addTo(map), kmLayer = L.layerGroup().addTo(map), drawLayer = L.layerGroup().addTo(map), measureLayer = L.layerGroup().addTo(map);
+map.createPane("areas").style.zIndex = 390;   // พื้นที่อยู่ใต้เส้นและถนนเสมอ
+const areaLayer = L.layerGroup().addTo(map), roadLayer = L.layerGroup().addTo(map), kmLayer = L.layerGroup().addTo(map), drawLayer = L.layerGroup().addTo(map), measureLayer = L.layerGroup().addTo(map);
 const equipLayer = L.layerGroup().addTo(map), markerLayer = L.layerGroup().addTo(map), handleLayer = L.layerGroup().addTo(map), vertexLayer = L.layerGroup().addTo(map), hereLayer = L.layerGroup().addTo(map);
 
 /* ===== ข้อมูลเส้นทางเริ่มต้น (จากไฟล์ GPX ที่ส่งมา) ===== */
@@ -622,6 +645,7 @@ function getCachedSvg(type) {
 /* ===== รูปแบบของเส้น หมุด ข้อความ ===== */
 const COLORS = [["น้ำเงิน", "#1668E3"], ["แดงส้ม", "#E5482D"], ["ส้ม", "#F08A00"], ["เหลือง", "#FFD21F"], ["เขียว", "#13805A"], ["ม่วง", "#7A3FC2"], ["กรมท่า", "#0B1D38"], ["ขาว", "#FFFFFF"]];
 const DASHES = { solid: "ทึบ", dash: "ประ", dot: "จุด", cased: "ขอบขาว" };
+const FILLS = { light: ["โปร่ง", .28], solid: ["เข้ม", .7], none: ["แค่ขอบ", 0] };
 const WIDTHS = [["บาง", 4], ["กลาง", 7], ["หนา", 11]];
 const LOOKS = { white: ["ขาว", "#FFFFFF", "#0B1D38"], yellow: ["เหลือง", "#FFE89A", "#0B1D38"], navy: ["กรมท่า", "#0B1D38", "#FFFFFF"], red: ["แดง", "#C93A20", "#FFFFFF"] };
 const TEXT_SIZES = [["เล็ก", 13], ["กลาง", 17], ["ใหญ่", 24]];
@@ -658,6 +682,34 @@ function lineLayers(l) {
   return out;
 }
 
+const SHAPES = { rect: 1, circle: 1, poly: 1 };
+// เส้นรอบพื้นที่เป็นจุด lat/lng: rect เก็บมุมตรงข้าม 2 มุม, circle เก็บจุดกลางกับจุดบนขอบ, poly เก็บทุกมุม
+function areaRing(a) {
+  const [p, q] = a.pts;
+  if (a.shape === "rect") return [p, [p[0], q[1]], q, [q[0], p[1]]];
+  if (a.shape === "circle") {
+    const c = map.project(p, 20), r = c.distanceTo(map.project(q, 20));
+    return Array.from({ length: 72 }, (_, i) => { const t = i / 36 * Math.PI, ll = map.unproject(L.point(c.x + r * Math.cos(t), c.y + r * Math.sin(t)), 20); return [ll.lat, ll.lng]; });
+  }
+  return a.pts;
+}
+// ผลรวมแบบ shoelace ในหน่วยเมตร: คืนขนาดพื้นที่กับจุดศูนย์ถ่วง
+function areaStats(a) {
+  const ring = areaRing(a), pr = makeProjection(ring[0]), xy = ring.map(pr.toXY);
+  let s = 0, cx = 0, cy = 0;
+  xy.forEach(([x, y], i) => { const [u, v] = xy[(i + 1) % xy.length], k = x * v - u * y; s += k; cx += (x + u) * k; cy += (y + v) * k; });
+  return { m2: Math.abs(s / 2), center: Math.abs(s) > 1e-6 ? pr.toLL([cx / (3 * s), cy / (3 * s)]) : ring[0] };
+}
+const fmtArea = (m2) => { const n = (v, d) => v.toLocaleString("th-TH", { maximumFractionDigits: d }); return m2 >= 400 ? `${n(m2 / 1600, 2)} ไร่ (${n(m2, 0)} ตร.ม.)` : `${n(m2, m2 < 10 ? 1 : 0)} ตร.ม.`; };
+// หัวลูกศร: มุมที่ปลายเส้น (องศา ตามเข็มจากแกน x บนจอ) และขนาดเป็น px
+function arrowHead(l) {
+  const p = l.pts.map((q) => map.project(q, 20)), e = p[p.length - 1];
+  let total = 0; for (let i = 1; i < p.length; i++) total += p[i].distanceTo(p[i - 1]);
+  let k = p.length - 2; while (l.free && k > 0 && e.distanceTo(p[k]) < total * .08) k--;   // เส้นวาดมือ: ดูทิศจากช่วงท้าย ไม่ใช่จุดสุดท้ายจุดเดียว
+  return { deg: Math.atan2(e.y - p[k].y, e.x - p[k].x) * 180 / Math.PI, size: l.width * 2.6 + 9, edge: isLight(l.color) ? "#0B1D38" : "#FFFFFF" };
+}
+const ARROW = [[.6, 0], [-.5, -.52], [-.5, .52]];    // รูปหัวลูกศรชี้ขวา คูณขนาด จุดปลายเส้นอยู่ที่ (0,0)
+
 /* ===== STATE ===== */
 const KINDS = {
   way:  { name: "แผนที่บอกทาง", hint: "ไปร้าน บ้าน งานแต่ง", title: "แผนที่บอกทาง", base: "street", tools: ["route", "pin", "text", "measure"],
@@ -671,29 +723,30 @@ const KINDS = {
 };
 const TOOLS = {
   road:    ["ถนน", '<path d="M8 4L4 20M16 4l4 16M12 5v2M12 11v2M12 17v2"/>'],
-  route:   ["เส้นทาง", '<circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><path d="M8.500 18.500H15a3.700 3.700 0 0 0 0-7.400H9a2.800 2.800 0 0 1 0-5.600h6.500"/>'],
+  route:   ["วาด", '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500ZM14.500 6l3 3"/>'],
   pin:     ["หมุด", '<path d="M12 21s7-7 7-11.500a7 7 0 0 0-14 0C5 14 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.300"/>'],
   text:    ["ข้อความ", '<path d="M5 8V5h14v3M12 5v14M9 19h6"/>'],
   equip:   ["อุปกรณ์", '<path d="M12 4l5.500 14h-11ZM4 20h16M9.200 12h5.600"/>'],
   measure: ["วัดระยะ", '<path d="M3 15L15 3l6 6L9 21ZM7 11l2 2M10 8l3 3M13 5l2 2"/>'],
 };
-const SHEET_TITLES = { road: "ถนนสนาม", route: "เส้นทาง", pin: "หมุด", text: "ข้อความ", equip: "อุปกรณ์", base: "พื้นแผนที่", share: "บันทึกและแชร์" };
+const SHEET_TITLES = { road: "ถนนสนาม", route: "วาด", area: "พื้นที่", pin: "หมุด", text: "ข้อความ", equip: "อุปกรณ์", base: "พื้นแผนที่", share: "บันทึกและแชร์" };
 
 const STORE_KEY = "course-builder-v1";            // ที่เก็บรุ่นเก่า (งานเดียว) อ่านครั้งเดียวตอนย้ายเข้ารุ่นใหม่
 const IDX_KEY = "me.index", CUR_KEY = "me.cur", MIG_KEY = "me.migrated", P_KEY = "me.p.";
 const blank = (kind) => ({
   kind, base: KINDS[kind].base, name: KINDS[kind].title, title: KINDS[kind].title, subtitle: "", track: [], view: null,
   width: 8, shift: 0, smooth: 10, style: "kerb", lw: 3.5, showCenter: false, showKm: true, sections: [], adjL: {}, adjR: {}, handleStep: 20,
-  items: [], iconSize: 28, lines: [], markers: [], texts: [],
+  items: [], iconSize: 28, lines: [], markers: [], texts: [], areas: [],
 });
 const state = blank("way");
 let curId = null;
 let road = null, proj = null, placingType = null, selectedId = null, nextId = 1;
-let mode = null;            // line | track | measure | pin | text | found | null
+let mode = null;            // free | arrow | rect | circle (ลากนิ้ว) | area | line | track | measure | pin | text | found | null
 let lineIdx = -1;           // เส้นที่กำลังวาดใน state.lines (-1 = จุดถัดไปเริ่มเส้นใหม่)
-let sel = null;             // { t: "line" | "pin" | "text", i }
+let areaIdx = -1;           // พื้นที่หลายมุมที่กำลังแตะวาดใน state.areas
+let sel = null;             // { t: "line" | "area" | "pin" | "text", i }
 let measurePoints = [];
-const next = { line: { color: "#1668E3", width: 7, dash: "solid" }, pin: { icon: "dot", color: "#E5482D" }, text: { look: "white", size: 17 } };   // ค่าที่ใช้กับชิ้นถัดไป
+const next = { line: { color: "#1668E3", width: 7, dash: "solid" }, area: { color: "#F08A00", fill: "light" }, pin: { icon: "dot", color: "#E5482D" }, text: { look: "white", size: 17 } };   // ค่าที่ใช้กับชิ้นถัดไป
 
 // ตรวจและคัดเฉพาะค่าที่รู้จัก ใช้กับทุกทางที่ข้อมูลเข้าแอป (ไฟล์, ลิงก์, ที่บันทึกไว้, ย้ายที่อยู่) คืน null ถ้าไม่ใช่งานของแอป
 function cleanProject(d) {
@@ -718,8 +771,10 @@ function cleanProject(d) {
     sections: list(d.sections).map((x) => ({ from: num(x.from, 0), to: num(x.to, 0), shift: num(x.shift, 0), width: num(x.width, null) })),
     items: list(d.items).filter((i) => Object.hasOwn(EQUIP, i.type) && at(i))
       .map((i, k) => ({ id: num(i.id, k + 1), type: i.type, lat: i.lat, lng: i.lng, rot: num(i.rot, 0), label: str(i.label, "") })),
-    lines: list(d.lines).map((l) => ({ color: isHex(l.color) ? l.color : "#1668E3", width: num(l.width, 7), dash: pick(l.dash, DASHES, "solid"), pts: Array.isArray(l.pts) ? l.pts.filter(pair) : [] })).filter((l) => l.pts.length),
+    lines: list(d.lines).map((l) => ({ color: isHex(l.color) ? l.color : "#1668E3", width: num(l.width, 7), dash: pick(l.dash, DASHES, "solid"), arrow: !!l.arrow, free: !!l.free, pts: Array.isArray(l.pts) ? l.pts.filter(pair) : [] })).filter((l) => l.pts.length),
     markers: list(d.markers).filter(at).map((m) => ({ lat: m.lat, lng: m.lng, text: str(m.text, ""), icon: pick(m.icon, PINS, "dot"), color: isHex(m.color) ? m.color : "#E5482D" })),
+    areas: list(d.areas).map((a) => ({ shape: pick(a.shape, SHAPES, "poly"), color: isHex(a.color) ? a.color : "#F08A00", fill: pick(a.fill, FILLS, "light"), text: str(a.text, ""), pts: Array.isArray(a.pts) ? a.pts.filter(pair) : [] }))
+      .filter((a) => (a.shape === "poly" ? a.pts.length > 2 : a.pts.length === 2)),
     texts: list(d.texts).filter(at).map((x) => ({ lat: x.lat, lng: x.lng, text: str(x.text, ""), look: pick(x.look, LOOKS, "white"), size: num(x.size, 17) })).filter((x) => x.text),
   };
 }
@@ -895,6 +950,7 @@ function addHandle(side, key, s, c, n, i) {
     setEdgeStatus(`ขอบ${side === "L" ? "ซ้าย" : "ขวา"} ที่ ${Math.round(s)} ม. : ${fmtM(store[key] || 0)} (${(store[key] || 0) >= 0 ? "ออกนอก" : "เข้าใน"})`);
     if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; rebuild(); }); }
   });
+  attachLoupe(m);
   m.on("dragend", () => { dragging = false; rebuild(); });
   m.on("dblclick", (e) => {
     L.DomEvent.stopPropagation(e);
@@ -1015,7 +1071,8 @@ function showSelected() {
 /* ===== เส้นทาง หมุด ข้อความ บนแผนที่ ===== */
 const lineLength = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += map.distance(pts[i - 1], pts[i]); return s; };
 const MAX_VERTEX = 60;     // เส้นที่จุดมากกว่านี้ (มาจาก GPX) ไม่แสดงจุดให้ลาก
-const objOf = (s) => (s ? { line: state.lines, pin: state.markers, text: state.texts }[s.t][s.i] : null);
+const listOf = (t) => ({ line: state.lines, area: state.areas, pin: state.markers, text: state.texts })[t];
+const objOf = (s) => (s ? listOf(s.t)[s.i] : null);
 
 function pinIcon(p, on) {
   const cap = p.text ? `<div class="cap">${escapeHtml(p.text)}</div>` : "";
@@ -1025,25 +1082,92 @@ function textIcon(t, on) {
   const [, bg, ink] = LOOKS[t.look];
   return L.divIcon({ className: "label" + (on ? " on" : ""), iconSize: [0, 0], html: `<div style="background:${bg};color:${ink};font-size:${t.size}px">${escapeHtml(t.text)}</div>` });
 }
+// เส้นที่มองเห็น (รวมหัวลูกศร) ใช้ทั้งของที่บันทึกแล้วและภาพร่างระหว่างลาก
+function lineShapes(l, layer) {
+  const out = lineLayers(l).map((s) => L.polyline(l.pts, { color: s.color, weight: s.weight, opacity: s.opacity ?? 1, dashArray: s.dash ? s.dash.join(" ") : null, lineCap: s.cap || "round", lineJoin: "round", interactive: false }).addTo(layer));
+  if (l.arrow) {
+    const h = arrowHead(l), n = h.size * 2, pts = ARROW.map(([x, y]) => `${x * h.size},${y * h.size}`).join(" ");
+    out.push(L.marker(l.pts[l.pts.length - 1], { interactive: false, keyboard: false, icon: L.divIcon({ className: "arrow-head", iconSize: [n, n],
+      html: `<svg width="${n}" height="${n}" viewBox="${-h.size} ${-h.size} ${n} ${n}"><polygon points="${pts}" transform="rotate(${h.deg})" fill="${l.color}" stroke="${h.edge}" stroke-width="1.500" stroke-linejoin="round"/></svg>` }) }).addTo(layer));
+  }
+  return out;
+}
+function areaLayers(a, layer) {
+  const ring = areaRing(a);
+  if (ring.length < 2) return [];
+  return [L.polygon(ring, { pane: "areas", color: a.color, weight: 3, fill: true, fillColor: a.color, fillOpacity: FILLS[a.fill][1], lineJoin: "round", bubblingMouseEvents: false }).addTo(layer)];
+}
+
+/* ===== แว่นขยายตอนลากจุด (จอสัมผัส) ===== */
+// แผนที่เล็กอีกอันที่ zoom เดียวกัน ขยาย 2 เท่า จึงใช้ภาพที่โหลดไว้แล้ว ไม่ต้องโหลดเพิ่ม
+const touch = matchMedia("(pointer: coarse)");
+let lens = null;
+function attachLoupe(m, view) {
+  if (!touch.matches) return;
+  m.on("drag", () => showLoupe(m.getLatLng(), view && view()));
+  m.on("dragend remove", () => { $("loupe").hidden = true; });
+}
+function showLoupe(at, v) {
+  const el = $("loupe"); el.hidden = false;
+  if (!lens) {
+    const lm = L.map("loupe-map", { zoomControl: false, attributionControl: false, zoomSnap: 0, maxZoom: 21, fadeAnimation: false, zoomAnimation: false, dragging: false, touchZoom: false, keyboard: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false });
+    lens = { map: lm, base: null, key: "", shape: L.layerGroup().addTo(lm) };
+  }
+  lens.map.setView(at, map.getZoom(), { animate: false });
+  if (lens.key !== baseKey) {
+    if (lens.base) lens.base.remove();
+    const b = BASES[baseKey]; lens.key = baseKey;
+    lens.base = L.tileLayer(b.url, { maxZoom: 21, maxNativeZoom: b.max, crossOrigin: "anonymous" }).addTo(lens.map);
+  }
+  lens.shape.clearLayers();
+  if (v && v.pts.length > 1) (v.closed ? L.polygon : L.polyline)(v.pts, { color: v.color, weight: 2, fillOpacity: .15, interactive: false }).addTo(lens.shape);
+  const p = map.latLngToContainerPoint(at), high = p.y - 200 < 74;   // ปกติอยู่เหนือนิ้ว ใกล้ขอบบนย้ายไปด้านข้าง
+  const x = high ? (p.x > innerWidth / 2 ? p.x - 196 : p.x + 64) : p.x - 66;
+  el.style.left = `${Math.max(8, Math.min(innerWidth - 140, x))}px`; el.style.top = `${high ? 74 : p.y - 200}px`;
+}
 function renderDrawings() {
-  drawLayer.clearLayers(); markerLayer.clearLayers(); vertexLayer.clearLayers();
+  drawLayer.clearLayers(); areaLayer.clearLayers(); markerLayer.clearLayers(); vertexLayer.clearLayers();
   const free = () => !mode && !placingType;    // ระหว่างวาดหรือวาง การแตะของเดิมต้องไม่ไปเลือกมัน
   const tap = (t, i) => (e) => { if (!free()) { L.DomEvent.stopPropagation(e); onMapTap(e.latlng); return; } L.DomEvent.stopPropagation(e); selectObj(t, i); };
+  const vertex = (at, cls, draggable) => L.marker(at, { draggable, interactive: draggable, keyboard: false, zIndexOffset: 800, icon: L.divIcon({ className: "vertex " + cls, iconSize: [36, 36], html: "<span></span>" }) }).addTo(vertexLayer);
+  state.areas.forEach((a, i) => {
+    const on = !!sel && sel.t === "area" && sel.i === i, drawing = mode === "area" && i === areaIdx, shape = areaLayers(a, areaLayer);
+    if (shape[0]) shape[0].on("click", tap("area", i));
+    let name = null;
+    if (a.text) name = L.marker(areaStats(a).center, { interactive: false, keyboard: false, icon: L.divIcon({ className: "area-name" + (on ? " on" : ""), iconSize: [0, 0], html: `<div>${escapeHtml(a.text)}</div>` }) }).addTo(markerLayer);
+    if (drawing) a.pts.forEach((p) => vertex(p, "", false));
+    if (!on || mode) return;
+    const live = () => { const r = areaRing(a); for (const x of shape) x.setLatLngs(r); if (name) name.setLatLng(areaStats(a).center); };
+    const view = () => ({ pts: areaRing(a), color: a.color, closed: true });
+    const end = () => { renderDrawings(); persist(); syncArea(); };
+    const grip = (at, set) => { const m = vertex(at, "", true); m.on("drag", () => { const q = m.getLatLng(); set([q.lat, q.lng]); live(); }); attachLoupe(m, view); m.on("dragend", end); };
+    if (a.shape === "rect") areaRing(a).forEach((p, k, ring) => { const opp = ring[(k + 2) % 4]; grip(p, (q) => { a.pts = [q, opp]; }); });
+    else if (a.shape === "circle") grip(a.pts[1], (q) => { a.pts = [a.pts[0], q]; });
+    else if (a.pts.length <= MAX_VERTEX) a.pts.forEach((p, k) => grip(p, (q) => { a.pts[k] = q; }));
+    const mv = vertex(areaStats(a).center, "move", true), from = mv.getLatLng(), base = a.pts.map((p) => [...p]);
+    mv.on("dragstart", () => vertexLayer.eachLayer((x) => { if (x !== mv) x.setOpacity(0); }));
+    mv.on("drag", () => { const q = mv.getLatLng(); a.pts = base.map((p) => [p[0] + q.lat - from.lat, p[1] + q.lng - from.lng]); live(); });
+    mv.on("dragend", end);
+  });
   state.lines.forEach((l, i) => {
+    let shape = [];
     if (l.pts.length > 1) {
-      for (const s of lineLayers(l)) L.polyline(l.pts, { color: s.color, weight: s.weight, opacity: s.opacity ?? 1, dashArray: s.dash ? s.dash.join(" ") : null, lineCap: s.cap || "round", lineJoin: "round", interactive: false }).addTo(drawLayer);
-      L.polyline(l.pts, { color: "#000", weight: 26, opacity: 0, bubblingMouseEvents: false }).on("click", tap("line", i)).addTo(drawLayer);   // พื้นที่แตะกว้างกว่าเส้นที่เห็น
+      shape = lineShapes(l, drawLayer);
+      shape.push(L.polyline(l.pts, { color: "#000", weight: 26, opacity: 0, bubblingMouseEvents: false }).on("click", tap("line", i)).addTo(drawLayer));   // พื้นที่แตะกว้างกว่าเส้นที่เห็น
     }
-    const drawing = mode === "line" && i === lineIdx, on = sel && sel.t === "line" && sel.i === i;
-    if ((drawing || on) && l.pts.length <= MAX_VERTEX) l.pts.forEach((p, k) => {
-      const m = L.marker(p, { draggable: !drawing, interactive: !drawing, keyboard: false, icon: L.divIcon({ className: "vertex", iconSize: [28, 28], html: "<span></span>" }) }).addTo(vertexLayer);
-      m.on("dragend", () => { const q = m.getLatLng(); l.pts[k] = [q.lat, q.lng]; renderDrawings(); persist(); syncLine(); });
+    const drawing = mode === "line" && i === lineIdx, on = !mode && sel && sel.t === "line" && sel.i === i;
+    if ((drawing || on) && !l.free && l.pts.length <= MAX_VERTEX) l.pts.forEach((p, k) => {
+      const m = vertex(p, "", !drawing);
+      m.on("drag", () => { const q = m.getLatLng(); l.pts[k] = [q.lat, q.lng]; for (const x of shape) if (x.setLatLngs) x.setLatLngs(l.pts); });
+      attachLoupe(m, () => ({ pts: l.pts, color: l.color }));
+      m.on("dragend", () => { renderDrawings(); persist(); syncLine(); });
     });
   });
   const place = (t, list, icon) => list.forEach((o, i) => {
     const on = !!sel && sel.t === t && sel.i === i;
     const m = L.marker([o.lat, o.lng], { icon: icon(o, on), draggable: free(), keyboard: false, zIndexOffset: on ? 500 : 0 }).addTo(markerLayer);
     m.on("click", tap(t, i));
+    if (t === "pin") attachLoupe(m);
     m.on("dragend", () => { const q = m.getLatLng(); o.lat = q.lat; o.lng = q.lng; persist(); });
   });
   place("text", state.texts, textIcon);
@@ -1055,7 +1179,7 @@ function selectObj(t, i) {
   renderDrawings();
   openSheet(t === "line" ? "route" : t);
   const o = objOf(sel);
-  if (t !== "line") keepVisible([o.lat, o.lng]);
+  if (t === "area") keepVisible(areaStats(o).center); else if (t !== "line") keepVisible([o.lat, o.lng]);
 }
 // เลื่อนแผนที่ให้ชิ้นที่เลือกพ้นแผงเครื่องมือและปุ่มลอย
 function keepVisible(at) {
@@ -1067,7 +1191,7 @@ function deselect() { if (!sel) return; sel = null; renderDrawings(); }
 function deselectItem() { const it = state.items.find((x) => x.id === selectedId); selectedId = null; if (it) refreshIcon(it); showSelected(); }
 function removeSelected() {
   if (!sel) return;
-  ({ line: state.lines, pin: state.markers, text: state.texts })[sel.t].splice(sel.i, 1);
+  listOf(sel.t).splice(sel.i, 1);
   sel = null; renderDrawings(); persist(); closeSheet();
   toast("ลบแล้ว กดย้อนกลับได้");
 }
@@ -1093,9 +1217,16 @@ function endMode() {
     const l = state.lines[lineIdx];
     if (l && l.pts.length < 2) { state.lines.splice(lineIdx, 1); persist(); }
   }
+  if (mode === "area") {
+    const a = state.areas[areaIdx];
+    if (a && a.pts.length < 3) { state.areas.splice(areaIdx, 1); persist(); }
+  }
+  if (SKETCH[mode]) {
+    cancelStroke(); map.dragging.enable(); map.doubleClickZoom.enable(); $("map").classList.remove("sketch");
+  }
   if (mode === "found") hereLayer.clearLayers();
   if (mode === "measure") clearMeasure();
-  mode = null; lineIdx = -1; placingType = null; found = null;
+  mode = null; lineIdx = -1; areaIdx = -1; placingType = null; found = null;
   for (const b of $("palette").querySelectorAll("button")) b.setAttribute("aria-pressed", "false");
   $("modebar").hidden = true; $("tools").hidden = false;
   $("map").classList.remove("placing");
@@ -1109,15 +1240,27 @@ $("mode-done").addEventListener("click", () => {
     persist(); selectObj("pin", state.markers.length - 1);
     return;
   }
-  const was = mode, i = lineIdx, n = state.lines.length;
+  const was = mode, i = lineIdx, n = state.lines.length, k = areaIdx, m = state.areas.length;
   endMode();
   if (was === "line" && i >= 0 && state.lines.length === n) selectObj("line", i);
+  if (was === "area" && k >= 0 && state.areas.length === m) selectObj("area", k);
   if (was === "track" && road) openSheet("road");
 });
 $("mode-undo").addEventListener("click", () => {
   if (mode === "found") { endMode(); return; }
   if (mode === "measure") { measurePoints.pop(); drawMeasure(); return; }
   if (mode === "track") { state.track.pop(); applyTrack(); return; }
+  if (mode === "free") {
+    if (strokes > 0 && state.lines.length && state.lines[state.lines.length - 1].free) { state.lines.pop(); strokes--; renderDrawings(); persist(); }
+    $("mode-undo").hidden = !strokes;
+    return;
+  }
+  if (mode === "area") {
+    const a = state.areas[areaIdx]; if (!a) return;
+    a.pts.pop(); if (!a.pts.length) { state.areas.splice(areaIdx, 1); areaIdx = -1; }
+    renderDrawings(); persist(); areaStatus();
+    return;
+  }
   const l = state.lines[lineIdx];
   if (!l) return;
   l.pts.pop();
@@ -1132,6 +1275,77 @@ function startLine(i) {
 function lineStatus() {
   const l = state.lines[lineIdx];
   setModeText(l && l.pts.length > 1 ? "แตะต่อไปเรื่อยๆ" : l ? "แตะจุดถัดไป" : "แตะแผนที่ตรงจุดเริ่ม", l && l.pts.length > 1 ? fmtDist(lineLength(l.pts)) : "");
+}
+/* ===== วาดด้วยการลากนิ้ว: วาดอิสระ ลูกศร สี่เหลี่ยม วงกลม ===== */
+// หนึ่งนิ้ว = วาด, สองนิ้ว = เลื่อนและซูมแผนที่ (ถ้าวางนิ้วที่สองระหว่างวาด เส้นที่ค้างจะถูกทิ้ง)
+const SKETCH = { free: "ลากนิ้ววาดได้เลย", arrow: "ลากจากต้นทางไปทางที่จะชี้", rect: "ลากจากมุมหนึ่งไปอีกมุม", circle: "ลากจากกลางวงออกไป" };
+const fingers = new Set();
+let stroke = null, strokes = 0;
+function startSketch(type) {
+  closeSheet(); deselectItem(); sel = null; strokes = 0;
+  setMode(type, `${SKETCH[type]}${touch.matches ? " ใช้สองนิ้วเลื่อนแผนที่" : ""}`, { undoText: "ลบเส้นล่าสุด", done: type === "free" ? "เสร็จ" : "ยกเลิก" });
+  map.dragging.disable(); map.doubleClickZoom.disable(); $("map").classList.add("sketch");
+  renderDrawings();
+}
+const pxToLL = (p) => { const q = map.containerPointToLatLng(p); return [+q.lat.toFixed(7), +q.lng.toFixed(7)]; };
+function strokeObj(type, px) {
+  if (type === "free" || type === "arrow") return { t: "line", o: { ...next.line, free: type === "free", arrow: type === "arrow", pts: (type === "free" ? px : [px[0], px[px.length - 1]]).map(pxToLL) } };
+  return { t: "area", o: { ...next.area, shape: type, text: "", pts: [px[0], px[px.length - 1]].map(pxToLL) } };
+}
+// ตัดมือสั่นออก แล้วลบมุมสองรอบ (Chaikin) ให้เส้นโค้งเรียบ
+function smoothStroke(px) {
+  const avg = px.map((p, i) => {     // เฉลี่ยกับจุดข้างเคียง (ปลายทั้งสองข้างคงเดิม)
+    const k = Math.min(3, i, px.length - 1 - i); let sum = L.point(0, 0);
+    for (let j = i - k; j <= i + k; j++) sum = sum.add(px[j]);
+    return sum.divideBy(2 * k + 1);
+  });
+  let p = L.LineUtil.simplify(avg, 2);
+  for (let r = 0; r < 2 && p.length > 2; r++) {
+    const q = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; q.push(a.multiplyBy(.75).add(b.multiplyBy(.25)), a.multiplyBy(.25).add(b.multiplyBy(.75))); }
+    q.push(p[p.length - 1]); p = q;
+  }
+  return L.LineUtil.simplify(p, .4);
+}
+function cancelStroke() { if (stroke) { stroke.layer.remove(); stroke = null; } }
+map.getContainer().addEventListener("pointerdown", (e) => {
+  if (e.isPrimary) fingers.clear();    // นิ้วแรกของชุดใหม่ เผื่อ event ยกนิ้วครั้งก่อนหาย
+  fingers.add(e.pointerId);
+  if (!SKETCH[mode] || e.target.closest(".leaflet-control")) return;
+  if (fingers.size > 1) { cancelStroke(); return; }
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  stroke = { id: e.pointerId, px: [map.mouseEventToContainerPoint(e)], layer: L.layerGroup().addTo(map) };
+}, true);
+addEventListener("pointermove", (e) => {
+  if (!stroke || e.pointerId !== stroke.id) return;
+  const p = map.mouseEventToContainerPoint(e);
+  if (p.distanceTo(stroke.px[stroke.px.length - 1]) < 2) return;
+  stroke.px.push(p); stroke.layer.clearLayers();
+  const d = strokeObj(mode, stroke.px);
+  if (d.t === "line") lineShapes(d.o, stroke.layer); else areaLayers(d.o, stroke.layer);
+});
+addEventListener("pointercancel", (e) => { fingers.delete(e.pointerId); if (stroke && stroke.id === e.pointerId) cancelStroke(); });
+addEventListener("pointerup", (e) => {
+  fingers.delete(e.pointerId);
+  if (!stroke || e.pointerId !== stroke.id) return;
+  const type = mode, px = stroke.px; cancelStroke();
+  const reach = Math.max(...px.map((p) => p.distanceTo(px[0])));
+  if (reach < 14) { toast("แตะค้างแล้วลาก"); return; }
+  if (type !== "free" && px[0].distanceTo(px[px.length - 1]) < 14) return;    // ลากกลับมาที่เดิม = ไม่เอา
+  const d = strokeObj(type, type === "free" ? smoothStroke(px) : px);
+  const i = listOf(d.t).push(d.o) - 1;
+  if (type === "free") { strokes++; $("mode-undo").hidden = false; renderDrawings(); persist(); return; }
+  endMode(); persist(); selectObj(d.t, i);
+});
+
+function startArea() {
+  closeSheet(); deselectItem(); sel = null; areaIdx = -1;
+  setMode("area", "", { undo: true });
+  renderDrawings(); areaStatus();
+}
+function areaStatus() {
+  const a = state.areas[areaIdx], n = a ? a.pts.length : 0;
+  setModeText(n > 2 ? "แตะมุมต่อไป หรือกดเสร็จ" : n ? `แตะมุมต่อไป อีกอย่างน้อย ${3 - n} มุม` : "แตะมุมแรกของพื้นที่", n > 2 ? fmtArea(areaStats(a).m2) : "");
 }
 function startTrack() {
   closeSheet(); deselect();
@@ -1173,6 +1387,13 @@ function onMapTap(latlng) {
     if (!state.lines[lineIdx]) lineIdx = state.lines.push({ ...next.line, pts: [] }) - 1;
     state.lines[lineIdx].pts.push(pt);
     renderDrawings(); persist(); lineStatus();
+    return;
+  }
+  if (SKETCH[mode]) return;    // โหมดลากนิ้วรับจาก pointer event
+  if (mode === "area") {
+    if (!state.areas[areaIdx]) areaIdx = state.areas.push({ ...next.area, shape: "poly", text: "", pts: [] }) - 1;
+    state.areas[areaIdx].pts.push(pt);
+    renderDrawings(); persist(); areaStatus();
     return;
   }
   if (mode === "track") { state.track.push(pt); applyTrack(); return; }
@@ -1222,7 +1443,7 @@ function setLevel(level) {
 function openSheet(name) {
   if (name === "measure") { startMeasure(); return; }
   if (mode) endMode();
-  if ((name !== "route" && sel?.t === "line") || (name !== "pin" && sel?.t === "pin") || (name !== "text" && sel?.t === "text")) deselect();
+  if ((name !== "route" && sel?.t === "line") || (name !== "pin" && sel?.t === "pin") || (name !== "text" && sel?.t === "text") || (name !== "area" && sel?.t === "area")) deselect();
   if (name !== "equip" && selectedId) deselectItem();
   if (name !== "road" && editEdges) setEditEdges(false);
   sheetName = name;
@@ -1231,6 +1452,7 @@ function openSheet(name) {
   $("sheet").hidden = false; $("sheet-body").scrollTop = 0;
   setLevel("half"); syncNav();
   if (name === "route") syncLine();
+  if (name === "area") syncArea();
   if (name === "pin") syncPin();
   if (name === "text") syncText();
   if (name === "base") syncBase();
@@ -1272,7 +1494,7 @@ function renderNav() {
   }
   syncNav();
 }
-function syncNav() { for (const b of $("tools").children) b.setAttribute("aria-pressed", String(b.dataset.tool === sheetName)); }
+function syncNav() { for (const b of $("tools").children) b.setAttribute("aria-pressed", String(b.dataset.tool === (sheetName === "area" ? "route" : sheetName))); }
 
 // ปุ่มเลือกหนึ่งอย่างจากหลายอย่าง: คืนฟังก์ชันสำหรับแสดงค่าที่เลือกอยู่
 function choices(boxId, options, onPick) {
@@ -1302,12 +1524,33 @@ const showWidth = choices("line-width", WIDTHS.map(([n, w]) => [w, n]), (v) => c
 function syncLine() {
   const l = sel && sel.t === "line" ? objOf(sel) : null, v = l || next.line;
   showDash(v.dash); showLineColor(v.color); showWidth(v.width);
-  $("line-info").textContent = l ? `เส้นที่เลือกยาว ${fmtDist(lineLength(l.pts))}${l.pts.length <= MAX_VERTEX ? " ลากจุดขาวเพื่อปรับแนว" : ""}`
-    : state.lines.length ? "แตะเส้นบนแผนที่เพื่อแก้ หรือวาดเส้นใหม่" : "แตะแผนที่ทีละจุด แอปจะลากเส้นต่อให้";
-  $("btn-line-more").hidden = $("btn-line-del").hidden = !l;
-  $("btn-draw").hidden = !!l;
+  if (l) $("line-info").textContent = `ยาว ${fmtDist(lineLength(l.pts))}${!l.free && l.pts.length <= MAX_VERTEX ? " ลากจุดขาวเพื่อปรับแนว" : ""}`;
+  $("draw-new").hidden = !!l; $("line-edit").hidden = !l; $("btn-gpx-line").hidden = !!l;
+  $("btn-line-more").hidden = !l || l.free;
+  $("in-arrow").checked = !!l && l.arrow;
 }
-$("btn-draw").addEventListener("click", () => startLine());
+$("in-arrow").addEventListener("change", (e) => { if (sel?.t !== "line") return; objOf(sel).arrow = e.target.checked; renderDrawings(); persist(); });
+const DRAW = [
+  ["line", "แตะทีละจุด", '<path d="M8 34L22 12L38 30L52 10" stroke="#1668E3" stroke-width="4"/><g fill="#fff" stroke="#1668E3" stroke-width="2.500"><circle cx="8" cy="34" r="4"/><circle cx="22" cy="12" r="4"/><circle cx="38" cy="30" r="4"/><circle cx="52" cy="10" r="4"/></g>', () => startLine()],
+  ["free", "วาดอิสระ", '<path d="M6 30C12 6 24 8 24 22S12 38 28 34 40 8 54 14" stroke="#1668E3" stroke-width="4"/>', () => startSketch("free")],
+  ["arrow", "ลูกศร", '<path d="M8 34L42 14" stroke="#1668E3" stroke-width="4"/><path d="M54 7L40 7.500 47 20Z" fill="#1668E3"/>', () => startSketch("arrow")],
+  ["rect", "สี่เหลี่ยม", '<rect x="9" y="8" width="42" height="26" rx="1" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startSketch("rect")],
+  ["circle", "วงกลม", '<circle cx="30" cy="21" r="15" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startSketch("circle")],
+  ["area", "พื้นที่หลายมุม", '<path d="M10 14L32 6L52 20L40 36L16 34Z" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startArea()],
+];
+choices("draw-kinds", DRAW.map(([k, n, pic]) => [k, `<svg width="60" height="42" viewBox="0 0 60 42" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pic}</svg>${n}`]), (k) => DRAW.find((d) => d[0] === k)[3]());
+
+const showAreaColor = choices("area-color", swatch(), (v) => change("area", "area", "color", v, syncArea));
+const showFill = choices("area-fill", Object.entries(FILLS).map(([k, [n]]) => [k, n]), (v) => change("area", "area", "fill", v, syncArea));
+function syncArea() {
+  const a = sel && sel.t === "area" ? objOf(sel) : null;
+  if (!a) return;
+  showAreaColor(a.color); showFill(a.fill);
+  $("area-info").textContent = `ขนาด ${fmtArea(areaStats(a).m2)}${a.shape === "circle" ? ` รัศมี ${fmtDist(map.distance(a.pts[0], a.pts[1]))}` : ""}`;
+  if (document.activeElement !== $("area-text")) $("area-text").value = a.text;
+}
+$("area-text").addEventListener("input", (e) => { const a = objOf(sel); if (sel?.t === "area" && a) { a.text = e.target.value; renderDrawings(); persist(); } });
+$("btn-area-del").addEventListener("click", removeSelected);
 $("btn-line-more").addEventListener("click", () => { if (sel) startLine(sel.i); });
 $("btn-line-del").addEventListener("click", removeSelected);
 
@@ -1451,6 +1694,7 @@ function contentBounds() {
   const b = L.latLngBounds([]);
   if (road) for (const p of road.center) b.extend(proj.toLL(p)); else for (const p of state.track) b.extend(p);
   for (const l of state.lines) for (const p of l.pts) b.extend(p);
+  for (const a of state.areas) for (const p of areaRing(a)) b.extend(p);
   for (const o of [...state.markers, ...state.texts, ...state.items]) b.extend([o.lat, o.lng]);
   return b;
 }
@@ -1695,6 +1939,15 @@ async function exportPng() {
     }
     await Promise.all(jobs);
 
+    // พื้นที่ (อยู่ล่างสุดเหมือนบนแผนที่)
+    for (const a of state.areas) {
+      ctx.save();
+      ctx.beginPath(); areaRing(a).forEach((p, i) => { const [x, y] = toCanvas(L.latLng(p)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle = a.color; ctx.lineWidth = 3 * scale; ctx.lineJoin = "round";
+      ctx.globalAlpha = FILLS[a.fill][1]; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
+      ctx.restore();
+    }
+
     // เส้นถนน
     if (road) {
       const pxPerM = scale / metersPerPixel();
@@ -1731,6 +1984,13 @@ async function exportPng() {
         ctx.beginPath(); pts.forEach(([x, y], i) => { i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
         ctx.restore();
       }
+      if (l.arrow && pts.length > 1) {
+        const h = arrowHead(l), [x, y] = pts[pts.length - 1];
+        ctx.save(); ctx.translate(x, y); ctx.rotate(h.deg * Math.PI / 180);
+        ctx.beginPath(); for (const [u, v] of ARROW) ctx.lineTo(u * h.size * scale, v * h.size * scale); ctx.closePath();
+        ctx.fillStyle = l.color; ctx.fill(); ctx.strokeStyle = h.edge; ctx.lineWidth = 1.5 * scale; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // อุปกรณ์
@@ -1759,6 +2019,7 @@ async function exportPng() {
       ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, h * scale, 8 * scale); ctx.fill();
       ctx.fillStyle = ink; ctx.fillText(text, x, top + h * scale * .53);
     };
+    for (const a of state.areas) if (a.text) { const [x, y] = toCanvas(L.latLng(areaStats(a).center)); tag(a.text, x, y - 11.5 * scale, 14, 9, 23, "#FFFFFF", "#0B1D38"); }
     for (const t of state.texts) {
       const [x, y] = toCanvas(L.latLng(t.lat, t.lng)), h = t.size * 1.5 + 6;
       tag(t.text, x, y - h / 2 * scale, t.size, 10, h, LOOKS[t.look][1], LOOKS[t.look][2]);
@@ -1892,9 +2153,10 @@ function startCourse(fit) {
 // แสดงทุกอย่างตาม state
 function applyState(fit) {
   if (!state.lines[lineIdx]) lineIdx = -1;
+  if (!state.areas[areaIdx]) areaIdx = -1;
   const hadSel = !!sel;
   sel = null; selectedId = null;
-  if (hadSel && ["route", "pin", "text"].includes(sheetName)) closeSheet();
+  if (hadSel && ["route", "area", "pin", "text"].includes(sheetName)) closeSheet();
   setBase(state.base);
   const pts = state.track.length ? state.track : [[map.getCenter().lat, map.getCenter().lng]], mid = (k) => { let a = Infinity, b = -Infinity; for (const p of pts) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); } return (a + b) / 2; };
   proj = makeProjection([mid(0), mid(1)]);
@@ -1903,6 +2165,7 @@ function applyState(fit) {
   $("in-style").value = state.style; $("in-center").checked = state.showCenter; $("in-km").checked = state.showKm; $("in-hstep").value = String(state.handleStep);
   $("hd-title").value = $("in-title").value = state.title; $("in-sub").value = state.subtitle;
   renderNav(); renderSections(); rebuild(); renderItems(); renderDrawings(); showSelected(); renderTrackDot(); syncDock();
+  if (mode === "area") areaStatus();
   if (mode === "line") lineStatus(); if (mode === "track") trackStatus();
   if (sheetName === "route") syncLine();
   if (sheetName === "base") syncBase();
