@@ -421,23 +421,51 @@ CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h) { this.re
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
 const OSM_LINK = '© ผู้ร่วมสร้าง <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const BASES = {
-  sat:    { name: "ดาวเทียม", url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", max: 19, attr: "ภาพ © Esri, Maxar, Earthstar Geographics", credit: "ภาพดาวเทียม © Esri, Maxar",
+  sat:    { name: "ดาวเทียม", url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 19, attr: "ภาพ © Esri, Maxar, Earthstar Geographics", credit: "ภาพดาวเทียม © Esri, Maxar",
             pic: '<rect width="96" height="48" fill="#5F7A4E"/><path d="M0 30L96 8v14L0 44Z" fill="#8B8478"/><rect x="60" y="28" width="22" height="14" fill="#C9C3B6"/>' },
   street: { name: "ถนน", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, attr: OSM_LINK, credit: "แผนที่ © OpenStreetMap contributors",
             pic: '<rect width="96" height="48" fill="#EFEDE6"/><rect x="58" width="38" height="20" fill="#CBE3BF"/><path d="M0 28H96M36 0V48" stroke="#F6C667" stroke-width="7"/><path d="M70 28V48" stroke="#fff" stroke-width="5"/>' },
-  plain:  { name: "เรียบ", url: ESRI + "Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", max: 16, attr: "แผนที่ © Esri, HERE, Garmin, OpenStreetMap contributors", credit: "แผนที่ © Esri, HERE, Garmin, OpenStreetMap",
+  plain:  { name: "เรียบ", url: ESRI + "Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 16, attr: "แผนที่ © Esri, HERE, Garmin, OpenStreetMap contributors", credit: "แผนที่ © Esri, HERE, Garmin, OpenStreetMap",
             pic: '<rect width="96" height="48" fill="#E6E8EA"/><path d="M0 28H96M36 0V48" stroke="#fff" stroke-width="7"/>' },
 };
 const map = L.map("map", { zoomControl: false, maxZoom: 21, zoomSnap: 0.25, attributionControl: true });
 map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
 map.setView([13.2, 101.2], 7);
+function loadImage(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => rej(new Error(src)); im.src = src; });
+}
+
+/* ภาพแต่ละช่องของพื้นแผนที่ บางพื้นที่ไม่มีภาพละเอียด (blankTile=false ทำให้ Esri ตอบ 404 แทนรูป "Map data not yet available")
+   จึงถอยขึ้นไปทีละระดับจนเจอภาพ แล้วตัดเฉพาะส่วนที่ตรงกับช่องนั้นมาขยาย; คืน { im, sx, sy, size } สำหรับ drawImage */
+const MAX_UP = 6, upLevel = new Map();    // จำว่าช่องไหนต้องถอยกี่ระดับ จะได้ไม่ขอภาพที่ไม่มีซ้ำ
+async function loadTile(base, z, x, y) {
+  const key = `${base.url}|${z}/${x}/${y}`;
+  for (let up = upLevel.get(key) || 0; up <= Math.min(MAX_UP, z); up++) {
+    const n = 2 ** up, px = Math.floor(x / n), py = Math.floor(y / n);
+    try {
+      const im = await loadImage(base.url.replace("{z}", z - up).replace("{x}", px).replace("{y}", py));
+      if (up) upLevel.set(key, up);
+      const size = im.naturalWidth / n;
+      return { im, sx: (x - px * n) * size, sy: (y - py * n) * size, size };
+    } catch (e) { /* ไม่มีภาพระดับนี้ ลองระดับบน */ }
+  }
+  throw new Error(`no tile ${z}/${x}/${y}`);
+}
+const BaseLayer = L.GridLayer.extend({
+  createTile(c, done) {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+    loadTile(this.options.base, c.z, c.x, c.y).then((t) => { cv.getContext("2d").drawImage(t.im, t.sx, t.sy, t.size, t.size, 0, 0, 256, 256); done(null, cv); }, (e) => done(e, cv));
+    return cv;
+  },
+});
+const makeBase = (b) => new BaseLayer({ base: b, maxZoom: 21, maxNativeZoom: b.max, attribution: b.attr });
 let baseLayer = null, baseKey = "";
 function setBase(key) {
   if (!BASES[key]) key = "sat";
   if (key === baseKey) return;
   const b = BASES[key];
   if (baseLayer) baseLayer.remove();
-  baseLayer = L.tileLayer(b.url, { maxZoom: 21, maxNativeZoom: b.max, attribution: b.attr, crossOrigin: "anonymous" }).addTo(map);
+  baseLayer = makeBase(b).addTo(map);
   baseKey = key;
 }
 
@@ -1117,7 +1145,7 @@ function showLoupe(at, v) {
   if (lens.key !== baseKey) {
     if (lens.base) lens.base.remove();
     const b = BASES[baseKey]; lens.key = baseKey;
-    lens.base = L.tileLayer(b.url, { maxZoom: 21, maxNativeZoom: b.max, crossOrigin: "anonymous" }).addTo(lens.map);
+    lens.base = makeBase(b).addTo(lens.map);
   }
   lens.shape.clearLayers();
   if (v && v.pts.length > 1) (v.closed ? L.polygon : L.polyline)(v.pts, { color: v.color, weight: 2, fillOpacity: .15, interactive: false }).addTo(lens.shape);
@@ -1902,9 +1930,6 @@ function addStart() {
 }
 
 /* ===== EXPORT PNG ===== */
-function loadImage(src) {
-  return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => rej(new Error(src)); im.src = src; });
-}
 async function exportPng() {
   await document.fonts.ready;
   const btn = document.getElementById("btn-png");
@@ -1930,10 +1955,9 @@ async function exportPng() {
     for (let tx = Math.floor(nwT.x / 256); tx <= Math.floor(seT.x / 256); tx++) {
       for (let ty = Math.floor(nwT.y / 256); ty <= Math.floor(seT.y / 256); ty++) {
         if (ty < 0 || ty >= nT) continue;
-        const url = base.url.replace("{z}", tz).replace("{x}", ((tx % nT) + nT) % nT).replace("{y}", ty);
-        jobs.push(loadImage(url).then((im) => {
+        jobs.push(loadTile(base, tz, ((tx % nT) + nT) % nT, ty).then((t) => {
           const x = (tx * 256 / f - nw.x) * scale, y = (ty * 256 / f - nw.y) * scale, s = 256 / f * scale;
-          ctx.drawImage(im, x, y, s + 0.6, s + 0.6);
+          ctx.drawImage(t.im, t.sx, t.sy, t.size, t.size, x, y, s + 0.6, s + 0.6);
         }).catch(() => { failed++; }));
       }
     }
