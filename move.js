@@ -33,13 +33,13 @@
   // ---------- ที่อยู่เดิม (github.io) ----------
   function oldSide() {
     if ((+localStorage.getItem(HIDE_KEY) || 0) > Date.now()) return;
-    const b = bar("Map Editor ย้ายไปที่ mapeditor.trackgridstudio.com แล้ว กด \"ย้ายงาน\" เพื่อส่งงานที่เปิดอยู่ไปที่อยู่ใหม่");
-    const go = button("ย้ายงาน", true, () => {
+    const b = bar(tr("Map Editor ย้ายไปที่ mapeditor.trackgridstudio.com แล้ว กด \"ย้ายงาน\" เพื่อส่งงานที่เปิดอยู่ไปที่อยู่ใหม่"));
+    const go = button(tr("ย้ายงาน"), true, () => {
       const w = window.open(NEW_ORIGIN + "/?move=1", "_blank");
-      if (!w) { b.say("เปิดหน้าใหม่ไม่ได้ ให้บันทึกเป็นไฟล์ (แชร์ > ไฟล์งาน) แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com แทน"); return; }
-      b.say("กำลังส่งงานไปที่อยู่ใหม่...");
+      if (!w) { b.say(tr("เปิดหน้าใหม่ไม่ได้ ให้บันทึกเป็นไฟล์ (แชร์ > ไฟล์งาน) แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com แทน")); return; }
+      b.say(tr("กำลังส่งงานไปที่อยู่ใหม่..."));
       const timer = setTimeout(() => {
-        b.say("หน้าใหม่ไม่ตอบ ให้เปิดที่อยู่เดิมในเบราว์เซอร์แล้วลองอีกครั้ง หรือบันทึกเป็นไฟล์ (แชร์ > ไฟล์งาน) แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com");
+        b.say(tr("หน้าใหม่ไม่ตอบ ให้เปิดที่อยู่เดิมในเบราว์เซอร์แล้วลองอีกครั้ง หรือบันทึกเป็นไฟล์ (แชร์ > ไฟล์งาน) แล้วเปิดไฟล์นั้นที่ mapeditor.trackgridstudio.com"));
       }, 20000);
       const onMsg = (e) => {
         if (e.origin !== NEW_ORIGIN || e.source !== w || !e.data) return;
@@ -49,14 +49,14 @@
           clearTimeout(timer);
           window.removeEventListener("message", onMsg);
           if (e.data.t === "me-move-done") {
-            b.say("ย้ายงานเรียบร้อย ใช้ต่อที่ mapeditor.trackgridstudio.com ได้เลย ถ้าติดตั้งแอปไว้ ให้ติดตั้งใหม่จากที่อยู่ใหม่");
+            b.say(tr("ย้ายงานเรียบร้อย ใช้ต่อที่ mapeditor.trackgridstudio.com ได้เลย ถ้าติดตั้งแอปไว้ ให้ติดตั้งใหม่จากที่อยู่ใหม่"));
             go.remove();
-          } else b.say("ย้ายไม่สำเร็จ ให้บันทึกเป็นไฟล์แล้วเปิดไฟล์นั้นที่ที่อยู่ใหม่");
+          } else b.say(tr("ย้ายไม่สำเร็จ ให้บันทึกเป็นไฟล์แล้วเปิดไฟล์นั้นที่ที่อยู่ใหม่"));
         }
       };
       window.addEventListener("message", onMsg);
     });
-    b.el.append(go, button("ภายหลัง", false, () => {
+    b.el.append(go, button(tr("ภายหลัง"), false, () => {
       try { localStorage.setItem(HIDE_KEY, String(Date.now() + 864e5)); } catch (e) { /* แค่จำการซ่อนไม่ได้ */ }
       b.el.remove();
     }));
@@ -68,7 +68,7 @@
     history.replaceState(null, "", location.pathname);
     const from = window.opener;
     if (!from) return;
-    const b = bar("กำลังรับงานจากที่อยู่เดิม...");
+    const b = bar(tr("กำลังรับงานจากที่อยู่เดิม..."));
     const timer = setTimeout(() => b.el.remove(), 20000);
     const onMsg = (e) => {
       if (e.origin !== OLD_ORIGIN || e.source !== from || !e.data || e.data.t !== "me-move-data") return;
@@ -81,7 +81,7 @@
         from.postMessage({ t: "me-move-cancel" }, OLD_ORIGIN);
         return;
       }
-      toast("รับงานจากที่อยู่เดิมแล้ว");
+      toast(tr("รับงานจากที่อยู่เดิมแล้ว"));
       from.postMessage({ t: "me-move-done" }, OLD_ORIGIN);
     };
     window.addEventListener("message", onMsg);

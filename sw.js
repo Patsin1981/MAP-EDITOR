@@ -1,10 +1,11 @@
-const CACHE_NAME = 'map-editor-v12';
+const CACHE_NAME = 'map-editor-v13';
 
 // ไฟล์ของแอป (โดเมนเดียวกัน) — ใช้ network-first เพื่อให้ได้เวอร์ชันล่าสุดเสมอ
 // ถ้าออฟไลน์ค่อยใช้ของที่ cache ไว้
 const APP_SHELL = [
   './',
   './index.html',
+  './lang.js',
   './move.js',
   './manifest.json',
   './icon-192.svg',

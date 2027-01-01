@@ -176,7 +176,7 @@ table.sections input { width: 100%; padding: 0 6px; }
 #home .in { max-width: 900px; margin: 0 auto; }
 #home .body { padding: 20px 20px calc(32px + var(--safe-b)); display: flex; flex-direction: column; gap: 20px; }
 .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.kinds button { border: 0; padding: 0; background: #fff; border-radius: 16px; overflow: hidden; text-align: left; box-shadow: 0 1px 3px rgba(11,29,56,.1); }
+.kinds button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: 0; padding: 0; background: #fff; border-radius: 16px; overflow: hidden; text-align: left; box-shadow: 0 1px 3px rgba(11,29,56,.1); }
 .kinds svg { display: block; width: 100%; height: 92px; }
 .kinds span { display: block; padding: 10px 12px 14px; }
 .kinds b { display: block; font-size: 16px; font-weight: 600; }
@@ -189,6 +189,30 @@ table.sections input { width: 100%; padding: 0 6px; }
 #projects .del { width: 48px; height: 48px; border: 0; background: none; color: var(--mute); display: grid; place-items: center; flex: none; }
 #projects .thumb { width: 64px; height: 48px; border-radius: 9px; overflow: hidden; flex: none; }
 #projects .thumb svg { width: 100%; height: 100%; display: block; }
+
+/* ตั้งค่า / กู้คืน */
+.page { position: fixed; z-index: 1350; inset: 0; background: var(--soft); overflow-y: auto; }
+.page > header { position: sticky; top: 0; left: auto; right: auto; height: calc(64px + var(--safe-t)); padding: var(--safe-t) 12px 0; border-radius: 0; z-index: 1; }
+.page > header h1 { margin: 0; font-size: 19px; font-weight: 600; }
+.page > .in { max-width: 560px; margin: 0 auto; padding: 18px 16px calc(32px + var(--safe-b)); display: flex; flex-direction: column; gap: 20px; }
+.page h2 { margin: 0 4px; font-size: 15px; font-weight: 600; }
+.card { background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.card.list { padding: 4px 16px; gap: 0; }
+.card.list > * { min-height: 56px; }
+.card.list > * + * { border-top: 1px solid #E3E9F1; }
+.card p { margin: 0; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+.sample { background: var(--soft); border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; }
+.sample b { font-weight: 600; }
+.mute { color: var(--mute); }
+#restore-list label { display: flex; align-items: center; gap: 14px; }
+#restore-list span { flex: 1; min-width: 0; }
+#restore-list b { display: block; font-size: 16px; font-weight: 600; }
+#restore-list small { font-size: 13px; color: var(--mute); }
+#home .top .in { position: relative; padding-right: 56px; }
+#btn-settings { position: absolute; right: -8px; top: -4px; width: 48px; height: 48px; border: 0; border-radius: 14px; background: #1C3458; color: #fff; display: grid; place-items: center; }
+#remind { background: #FFF3C4; border-radius: 16px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#remind p { margin: 0; flex: 1 0 100%; }
 
 .toast { position: fixed; z-index: 2000; left: 50%; top: calc(80px + var(--safe-t)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--navy); color: #fff; border: 1px solid #3A557F; border-radius: 12px; padding: 10px 16px; font-size: 15px; box-shadow: var(--shadow); pointer-events: none; }
 
@@ -297,7 +321,7 @@ table.sections input { width: 100%; padding: 0 6px; }
         <div class="row"><b id="sel-name"></b><span class="unit" id="sel-km"></span></div>
         <div class="row"><label for="in-rot">หมุน</label><input id="in-rot" type="range" min="0" max="359" step="1" value="0"><span class="unit" id="out-rot">0°</span></div>
         <input class="full" id="in-label" type="text" placeholder="ป้ายข้อความ เช่น CP1" aria-label="ป้ายข้อความ" autocomplete="off">
-        <div class="row"><button class="btn grow" id="btn-dup" type="button">ทำซ้ำ</button><button class="btn danger grow" id="btn-del" type="button">ลบชิ้นนี้</button></div>
+        <div class="row"><button class="btn grow" id="btn-dup" type="button">ทำสำเนา</button><button class="btn danger grow" id="btn-del" type="button">ลบชิ้นนี้</button></div>
       </div>
       <div class="sec"><p class="hint">เลือกแล้วแตะแผนที่เพื่อวาง ลากเพื่อย้าย แตะชิ้นที่วางแล้วเพื่อหมุนหรือลบ</p><div class="cards" id="palette"></div></div>
       <div>
@@ -390,8 +414,10 @@ table.sections input { width: 100%; padding: 0 6px; }
 </section>
 
 <section id="home" hidden>
-  <div class="top"><div class="in"><h1>อยากทำแผนที่อะไร</h1><p>เลือกแบบที่ใกล้เคียง แล้วค่อยปรับทีหลังได้</p></div></div>
+  <div class="top"><div class="in"><h1>อยากทำแผนที่อะไร</h1><p>เลือกแบบที่ใกล้เคียง แล้วค่อยปรับทีหลังได้</p>
+    <button id="btn-settings" type="button" aria-label="ตั้งค่า"><svg class="i"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button></div></div>
   <div class="in body">
+    <div id="remind" hidden><p id="remind-text"></p><button class="btn small" id="remind-later" type="button">ไว้ก่อน</button><button class="btn small primary" id="remind-go" type="button">สำรองเลย</button></div>
     <div class="kinds" id="kinds"></div>
     <div class="row"><button class="btn grow" id="home-gpx" type="button">เปิดไฟล์ GPX</button><button class="btn grow" id="home-open" type="button">เปิดไฟล์งาน</button></div>
     <div class="sec" id="home-mine"><h2>งานของฉัน</h2><div id="projects"></div></div>
@@ -400,6 +426,39 @@ table.sections input { width: 100%; padding: 0 6px; }
 
 <div id="loupe" hidden aria-hidden="true"><div id="loupe-map"></div></div>
 <input id="file-json" type="file" accept=".json,application/json" hidden>
+<section class="page" id="settings" hidden>
+  <header><button class="hbtn" id="set-close" type="button" aria-label="กลับหน้าแรก"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><h1>ตั้งค่า</h1></header>
+  <div class="in">
+    <div class="sec"><h2>การแสดงผล</h2><div class="card">
+      <div class="field"><span>ภาษา</span><div class="seg" id="set-lang"></div></div>
+      <div class="field"><span>หน่วยระยะทาง</span><div class="seg" id="set-dist"></div></div>
+      <div class="field"><span>หน่วยพื้นที่</span><div class="seg" id="set-area"></div></div>
+      <div class="sample"><span class="mute">ตัวอย่าง</span><b id="set-sample"></b></div>
+    </div></div>
+    <div class="sec"><h2>สำรองข้อมูล</h2><div class="card">
+      <p><span id="bk-count"></span><br><span class="mute" id="bk-last"></span></p>
+      <button class="btn primary" id="btn-backup" type="button">สำรองทุกงานเป็นไฟล์เดียว</button>
+      <button class="btn" id="btn-restore" type="button">กู้คืนจากไฟล์</button>
+      <label class="check">เตือนเมื่อไม่ได้สำรองเกิน 30 วัน<input id="set-remind" type="checkbox"></label>
+    </div></div>
+    <div class="sec"><h2>แอป</h2><div class="card list">
+      <div class="row"><span style="flex:1">เปิดจากหน้าจอหลัก</span><button class="btn small" id="btn-install" type="button">ติดตั้ง</button><span class="mute" id="installed" hidden>ติดตั้งแล้ว</span></div>
+      <div class="row"><span style="flex:1">พื้นที่ที่ใช้</span><span class="mute" id="set-space"></span></div>
+      <div class="row"><span style="flex:1">เวอร์ชัน</span><span class="mute" id="set-version"></span></div>
+    </div><p class="hint" id="install-help" hidden>แตะเมนูของเบราว์เซอร์ แล้วเลือก "เพิ่มไปยังหน้าจอหลัก" หรือ "ติดตั้งแอป" บน iPhone ให้เปิดใน Safari แล้วแตะปุ่มแชร์</p></div>
+  </div>
+</section>
+
+<section class="page" id="restore" hidden>
+  <header><button class="hbtn" id="restore-close" type="button" aria-label="ยกเลิกการกู้คืน"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><h1>กู้คืนจากไฟล์</h1></header>
+  <div class="in">
+    <p style="margin:0 4px"><span id="restore-info"></span><br><span class="mute">เลือกงานที่ต้องการนำกลับ</span></p>
+    <div class="card list" id="restore-list"></div>
+    <div class="card" id="restore-dup"><div class="field"><span>ถ้ามีงานเดิมอยู่ในเครื่อง</span><div class="seg" id="restore-mode"></div></div><p class="hint" id="restore-hint"></p></div>
+    <button class="btn primary" id="btn-restore-go" type="button"></button>
+  </div>
+</section>
+
 <input id="file-gpx" type="file" accept=".gpx" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -410,6 +469,7 @@ if (typeof L === 'undefined') {
   document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
 }
 </script>
+<script src="lang.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -417,15 +477,51 @@ const $ = (id) => document.getElementById(id);
 Object.hasOwn ??= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h) { this.rect(x, y, w, h); };
 
+/* ===== ตั้งค่า ภาษา หน่วย ===== */
+const APP_VERSION = "1.1";
+const SET_KEY = "me.set", BK_KEY = "me.backup", SNOOZE_KEY = "me.remindAfter", FIRST_KEY = "me.first";
+const settings = { lang: "th", dist: "km", area: "rai", remind: true };
+try {
+  const v = JSON.parse(localStorage.getItem(SET_KEY)) || {};
+  if (["th", "en"].includes(v.lang)) settings.lang = v.lang;
+  if (["km", "mi"].includes(v.dist)) settings.dist = v.dist;
+  if (["rai", "sqm", "acre"].includes(v.area)) settings.area = v.area;
+  if (typeof v.remind === "boolean") settings.remind = v.remind;
+} catch (e) { /* อ่านค่าที่ตั้งไว้ไม่ได้ ใช้ค่าเริ่มต้น */ }
+const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { console.warn("settings not saved", e); } };
+const isEn = settings.lang === "en", LOCALE = isEn ? "en-GB" : "th-TH";
+// ข้อความทุกจุดในแอปผ่านฟังก์ชันนี้ ต้นฉบับคือภาษาไทย คำแปลอยู่ใน lang.js; {0} {1} คือค่าที่แทรก
+function tr(text, ...args) { return ((isEn && EN[text]) || text).replace(/\{(\d)\}/g, (m, i) => args[i]); }
+if (isEn) {
+  document.documentElement.lang = "en";
+  document.title = "Map Editor";
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const n = walk.currentNode, t = n.data.trim(); if (t && Object.hasOwn(EN, t)) n.data = n.data.replace(t, EN[t]); }
+  for (const a of ["aria-label", "placeholder"]) for (const el of document.querySelectorAll(`[${a}]`)) el.setAttribute(a, tr(el.getAttribute(a)));
+}
+const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
+const num = (v, d) => v.toLocaleString(LOCALE, { maximumFractionDigits: d });
+function fmtDist(m) {
+  if (settings.dist === "mi") return m >= 1000 * M_PER_FT ? tr("{0} ไมล์", (m / M_PER_MI).toFixed(2)) : tr("{0} ฟุต", Math.round(m / M_PER_FT));
+  return m >= 1000 ? tr("{0} กม.", (m / 1000).toFixed(2)) : tr("{0} ม.", Math.round(m));
+}
+function fmtArea(m2) {
+  const sqm = tr("{0} ตร.ม.", num(m2, m2 < 10 ? 1 : 0));
+  if (settings.area === "sqm") return sqm;
+  if (settings.area === "acre") return m2 >= 400 ? tr("{0} เอเคอร์", num(m2 / 4046.856, 2)) : tr("{0} ตร.ฟุต", num(m2 / M_PER_FT ** 2, 0));
+  return m2 >= 400 ? tr("{0} ไร่ ({1})", num(m2 / 1600, 2), sqm) : sqm;
+}
+const fmtDay = (t) => new Date(t).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: isEn ? "numeric" : "2-digit" });
+
 /* ===== BASE MAPS ===== */
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
-const OSM_LINK = '© ผู้ร่วมสร้าง <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const OSM_LINK = tr('© ผู้ร่วมสร้าง <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>');
 const BASES = {
-  sat:    { name: "ดาวเทียม", url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 19, attr: "ภาพ © Esri, Maxar, Earthstar Geographics", credit: "ภาพดาวเทียม © Esri, Maxar",
+  sat:    { name: tr("ดาวเทียม"), url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 19, attr: tr("ภาพ © Esri, Maxar, Earthstar Geographics"), credit: tr("ภาพดาวเทียม © Esri, Maxar"),
             pic: '<rect width="96" height="48" fill="#5F7A4E"/><path d="M0 30L96 8v14L0 44Z" fill="#8B8478"/><rect x="60" y="28" width="22" height="14" fill="#C9C3B6"/>' },
-  street: { name: "ถนน", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, attr: OSM_LINK, credit: "แผนที่ © OpenStreetMap contributors",
+  street: { name: tr("ถนน"), url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, attr: OSM_LINK, credit: tr("แผนที่ © OpenStreetMap contributors"),
             pic: '<rect width="96" height="48" fill="#EFEDE6"/><rect x="58" width="38" height="20" fill="#CBE3BF"/><path d="M0 28H96M36 0V48" stroke="#F6C667" stroke-width="7"/><path d="M70 28V48" stroke="#fff" stroke-width="5"/>' },
-  plain:  { name: "เรียบ", url: ESRI + "Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 16, attr: "แผนที่ © Esri, HERE, Garmin, OpenStreetMap contributors", credit: "แผนที่ © Esri, HERE, Garmin, OpenStreetMap",
+  plain:  { name: tr("เรียบ"), url: ESRI + "Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 16, attr: tr("แผนที่ © Esri, HERE, Garmin, OpenStreetMap contributors"), credit: tr("แผนที่ © Esri, HERE, Garmin, OpenStreetMap"),
             pic: '<rect width="96" height="48" fill="#E6E8EA"/><path d="M0 28H96M36 0V48" stroke="#fff" stroke-width="7"/>' },
 };
 const map = L.map("map", { zoomControl: false, maxZoom: 21, zoomSnap: 0.25, attributionControl: true });
@@ -648,18 +744,18 @@ function nearestOnPolyline(pts, q) {
 
 /* ===== EQUIPMENT ICONS (มุมมองจากด้านบน แนวยาวตามแกนนอน) ===== */
 const EQUIP = {
-  hay:      { name: "กองฟาง", svg: '<rect x="5" y="12" width="30" height="16" rx="3" fill="#e2b33c" stroke="#7a5a12" stroke-width="2"/><path d="M9 16h22M9 20h22M9 24h22" stroke="#9c7419" stroke-width="1.4"/>' },
-  tyre:     { name: "แบริเออร์ยาง", svg: '<g fill="#1b1b1b" stroke="#bdbdbd" stroke-width="1.5"><circle cx="9" cy="20" r="6.5"/><circle cx="20" cy="20" r="6.5"/><circle cx="31" cy="20" r="6.5"/></g><g fill="#5a5a5a"><circle cx="9" cy="20" r="2.4"/><circle cx="20" cy="20" r="2.4"/><circle cx="31" cy="20" r="2.4"/></g>' },
-  concrete: { name: "แบริเออร์ปูน", svg: '<rect x="3" y="14" width="34" height="12" rx="1.5" fill="#b9bcb8" stroke="#55595a" stroke-width="2"/><path d="M3 20h34" stroke="#7d8180" stroke-width="1.4"/>' },
-  water:    { name: "แบริเออร์น้ำ", svg: '<rect x="3" y="14" width="17" height="12" rx="2" fill="#e23a2b" stroke="#7b1a12" stroke-width="1.6"/><rect x="20" y="14" width="17" height="12" rx="2" fill="#f4f4f4" stroke="#7b1a12" stroke-width="1.6"/>' },
-  cone:     { name: "กรวย", svg: '<circle cx="20" cy="20" r="11" fill="#f26b1d" stroke="#7a2e05" stroke-width="1.6"/><circle cx="20" cy="20" r="6.5" fill="#ffffff"/><circle cx="20" cy="20" r="3.2" fill="#f26b1d"/>' },
+  hay:      { name: tr("กองฟาง"), svg: '<rect x="5" y="12" width="30" height="16" rx="3" fill="#e2b33c" stroke="#7a5a12" stroke-width="2"/><path d="M9 16h22M9 20h22M9 24h22" stroke="#9c7419" stroke-width="1.4"/>' },
+  tyre:     { name: tr("แบริเออร์ยาง"), svg: '<g fill="#1b1b1b" stroke="#bdbdbd" stroke-width="1.5"><circle cx="9" cy="20" r="6.5"/><circle cx="20" cy="20" r="6.5"/><circle cx="31" cy="20" r="6.5"/></g><g fill="#5a5a5a"><circle cx="9" cy="20" r="2.4"/><circle cx="20" cy="20" r="2.4"/><circle cx="31" cy="20" r="2.4"/></g>' },
+  concrete: { name: tr("แบริเออร์ปูน"), svg: '<rect x="3" y="14" width="34" height="12" rx="1.5" fill="#b9bcb8" stroke="#55595a" stroke-width="2"/><path d="M3 20h34" stroke="#7d8180" stroke-width="1.4"/>' },
+  water:    { name: tr("แบริเออร์น้ำ"), svg: '<rect x="3" y="14" width="17" height="12" rx="2" fill="#e23a2b" stroke="#7b1a12" stroke-width="1.6"/><rect x="20" y="14" width="17" height="12" rx="2" fill="#f4f4f4" stroke="#7b1a12" stroke-width="1.6"/>' },
+  cone:     { name: tr("กรวย"), svg: '<circle cx="20" cy="20" r="11" fill="#f26b1d" stroke="#7a2e05" stroke-width="1.6"/><circle cx="20" cy="20" r="6.5" fill="#ffffff"/><circle cx="20" cy="20" r="3.2" fill="#f26b1d"/>' },
   start:    { name: "Start / Finish", svg: '<rect x="2" y="15" width="36" height="10" fill="#fff" stroke="#111" stroke-width="1.5"/><g fill="#111"><rect x="2" y="15" width="4.5" height="5"/><rect x="11" y="15" width="4.5" height="5"/><rect x="20" y="15" width="4.5" height="5"/><rect x="29" y="15" width="4.5" height="5"/><rect x="6.5" y="20" width="4.5" height="5"/><rect x="15.5" y="20" width="4.5" height="5"/><rect x="24.5" y="20" width="4.5" height="5"/><rect x="33.5" y="20" width="4.5" height="5"/></g>', fixedUp: false },
-  cp:       { name: "จุด CP", svg: '<circle cx="20" cy="20" r="14" fill="#1f5fbf" stroke="#fff" stroke-width="2.5"/><text x="20" y="25" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="13" fill="#fff">CP</text>', fixedUp: true },
-  marshal:  { name: "จุดมาร์แชล", svg: '<circle cx="20" cy="20" r="14" fill="#f2b705" stroke="#2b2100" stroke-width="2"/><path d="M15 29V11l12 5-12 5" fill="#2b2100"/>', fixedUp: true },
-  chicane:  { name: "ชิเคน", svg: '<path d="M4 28 L14 12 L26 28 L36 12" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/><path d="M4 28 L14 12 L26 28 L36 12" fill="none" stroke="#d6311f" stroke-width="3" stroke-dasharray="4 4" stroke-linejoin="round"/>' },
-  medical:  { name: "หน่วยแพทย์", svg: '<rect x="6" y="6" width="28" height="28" rx="4" fill="#ffffff" stroke="#c4161c" stroke-width="2.5"/><path d="M17 11h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#c4161c"/>', fixedUp: true },
-  spectator:{ name: "พื้นที่ผู้ชม", svg: '<rect x="3" y="10" width="34" height="20" rx="2" fill="#3c8d4f" fill-opacity=".55" stroke="#1d5c2c" stroke-width="2"/><g fill="#123d1c"><circle cx="11" cy="17" r="2.6"/><circle cx="20" cy="17" r="2.6"/><circle cx="29" cy="17" r="2.6"/><path d="M7 26a4 4 0 0 1 8 0zM16 26a4 4 0 0 1 8 0zM25 26a4 4 0 0 1 8 0z"/></g>' },
-  pit:      { name: "Pit / พักรถ", svg: '<rect x="6" y="6" width="28" height="28" rx="4" fill="#26313b" stroke="#ffffff" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#fff">P</text>', fixedUp: true },
+  cp:       { name: tr("จุด CP"), svg: '<circle cx="20" cy="20" r="14" fill="#1f5fbf" stroke="#fff" stroke-width="2.5"/><text x="20" y="25" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="13" fill="#fff">CP</text>', fixedUp: true },
+  marshal:  { name: tr("จุดมาร์แชล"), svg: '<circle cx="20" cy="20" r="14" fill="#f2b705" stroke="#2b2100" stroke-width="2"/><path d="M15 29V11l12 5-12 5" fill="#2b2100"/>', fixedUp: true },
+  chicane:  { name: tr("ชิเคน"), svg: '<path d="M4 28 L14 12 L26 28 L36 12" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/><path d="M4 28 L14 12 L26 28 L36 12" fill="none" stroke="#d6311f" stroke-width="3" stroke-dasharray="4 4" stroke-linejoin="round"/>' },
+  medical:  { name: tr("หน่วยแพทย์"), svg: '<rect x="6" y="6" width="28" height="28" rx="4" fill="#ffffff" stroke="#c4161c" stroke-width="2.5"/><path d="M17 11h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#c4161c"/>', fixedUp: true },
+  spectator:{ name: tr("พื้นที่ผู้ชม"), svg: '<rect x="3" y="10" width="34" height="20" rx="2" fill="#3c8d4f" fill-opacity=".55" stroke="#1d5c2c" stroke-width="2"/><g fill="#123d1c"><circle cx="11" cy="17" r="2.6"/><circle cx="20" cy="17" r="2.6"/><circle cx="29" cy="17" r="2.6"/><path d="M7 26a4 4 0 0 1 8 0zM16 26a4 4 0 0 1 8 0zM25 26a4 4 0 0 1 8 0z"/></g>' },
+  pit:      { name: tr("Pit / พักรถ"), svg: '<rect x="6" y="6" width="28" height="28" rx="4" fill="#26313b" stroke="#ffffff" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#fff">P</text>', fixedUp: true },
 };
 const svgOf = (type) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${EQUIP[type].svg}</svg>`;
 const svgCache = new Map();
@@ -671,25 +767,25 @@ function getCachedSvg(type) {
 }
 
 /* ===== รูปแบบของเส้น หมุด ข้อความ ===== */
-const COLORS = [["น้ำเงิน", "#1668E3"], ["แดงส้ม", "#E5482D"], ["ส้ม", "#F08A00"], ["เหลือง", "#FFD21F"], ["เขียว", "#13805A"], ["ม่วง", "#7A3FC2"], ["กรมท่า", "#0B1D38"], ["ขาว", "#FFFFFF"]];
-const DASHES = { solid: "ทึบ", dash: "ประ", dot: "จุด", cased: "ขอบขาว" };
-const FILLS = { light: ["โปร่ง", .28], solid: ["เข้ม", .7], none: ["แค่ขอบ", 0] };
-const WIDTHS = [["บาง", 4], ["กลาง", 7], ["หนา", 11]];
-const LOOKS = { white: ["ขาว", "#FFFFFF", "#0B1D38"], yellow: ["เหลือง", "#FFE89A", "#0B1D38"], navy: ["กรมท่า", "#0B1D38", "#FFFFFF"], red: ["แดง", "#C93A20", "#FFFFFF"] };
-const TEXT_SIZES = [["เล็ก", 13], ["กลาง", 17], ["ใหญ่", 24]];
+const COLORS = [[tr("น้ำเงิน"), "#1668E3"], [tr("แดงส้ม"), "#E5482D"], [tr("ส้ม"), "#F08A00"], [tr("เหลือง"), "#FFD21F"], [tr("เขียว"), "#13805A"], [tr("ม่วง"), "#7A3FC2"], [tr("กรมท่า"), "#0B1D38"], [tr("ขาว"), "#FFFFFF"]];
+const DASHES = { solid: tr("ทึบ"), dash: tr("ประ"), dot: tr("จุด"), cased: tr("ขอบขาว") };
+const FILLS = { light: [tr("โปร่ง"), .28], solid: [tr("เข้ม"), .7], none: [tr("แค่ขอบ"), 0] };
+const WIDTHS = [[tr("บาง"), 4], [tr("กลาง"), 7], [tr("หนา"), 11]];
+const LOOKS = { white: [tr("ขาว"), "#FFFFFF", "#0B1D38"], yellow: [tr("เหลือง"), "#FFE89A", "#0B1D38"], navy: [tr("กรมท่า"), "#0B1D38", "#FFFFFF"], red: [tr("แดง"), "#C93A20", "#FFFFFF"] };
+const TEXT_SIZES = [[tr("เล็ก"), 13], [tr("กลาง"), 17], [tr("ใหญ่"), 24]];
 const PINS = {
-  dot: ["หมุด", '<circle cx="12" cy="12" r="4.5" fill="currentColor"/>'],
-  home: ["บ้าน", '<path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/>'],
-  shop: ["ร้าน", '<path d="M4 10h16M5 10v10h14V10M4 10l2-6h12l2 6M10 20v-5h4v5"/>'],
-  coffee: ["กาแฟ", '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8.500 3v3M12.500 3v3"/>'],
-  food: ["อาหาร", '<path d="M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M16 21V3c-2.500 1-3.500 4-3.500 9H16"/>'],
-  parking: ["ที่จอด", '<path d="M8 20V4h5a4.500 4.500 0 0 1 0 9H8"/>'],
-  toilet: ["ห้องน้ำ", '<circle cx="7.500" cy="4.500" r="1.600"/><path d="M5 9h5v6H5zM6.500 15v5M8.500 15v5"/><circle cx="16.500" cy="4.500" r="1.600"/><path d="M16.500 8.500L13.500 15h6ZM15.500 15v5M17.500 15v5"/>'],
-  fuel: ["ปั๊ม", '<path d="M5 20V5h8v15M3.500 20h11M5 11h8M13 10h3v6a1.700 1.700 0 0 0 3.400 0V9L16 5.500"/>'],
-  camera: ["จุดชมวิว", '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13.200" r="3.200"/>'],
-  flag: ["จุดหมาย", '<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>'],
-  heart: ["งานแต่ง", '<path d="M12 20S4 14.500 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 5.500-8 11-8 11Z"/>'],
-  star: ["แนะนำ", '<path d="M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.600L12 16.600l-5.100 2.800L8 13.800 3.800 9.900l5.700-.7Z"/>'],
+  dot: [tr("หมุด"), '<circle cx="12" cy="12" r="4.5" fill="currentColor"/>'],
+  home: [tr("บ้าน"), '<path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/>'],
+  shop: [tr("ร้าน"), '<path d="M4 10h16M5 10v10h14V10M4 10l2-6h12l2 6M10 20v-5h4v5"/>'],
+  coffee: [tr("กาแฟ"), '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8.500 3v3M12.500 3v3"/>'],
+  food: [tr("อาหาร"), '<path d="M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M16 21V3c-2.500 1-3.500 4-3.500 9H16"/>'],
+  parking: [tr("ที่จอด"), '<path d="M8 20V4h5a4.500 4.500 0 0 1 0 9H8"/>'],
+  toilet: [tr("ห้องน้ำ"), '<circle cx="7.500" cy="4.500" r="1.600"/><path d="M5 9h5v6H5zM6.500 15v5M8.500 15v5"/><circle cx="16.500" cy="4.500" r="1.600"/><path d="M16.500 8.500L13.500 15h6ZM15.500 15v5M17.500 15v5"/>'],
+  fuel: [tr("ปั๊ม"), '<path d="M5 20V5h8v15M3.500 20h11M5 11h8M13 10h3v6a1.700 1.700 0 0 0 3.400 0V9L16 5.500"/>'],
+  camera: [tr("จุดชมวิว"), '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13.200" r="3.200"/>'],
+  flag: [tr("จุดหมาย"), '<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>'],
+  heart: [tr("งานแต่ง"), '<path d="M12 20S4 14.500 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 5.500-8 11-8 11Z"/>'],
+  star: [tr("แนะนำ"), '<path d="M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.600L12 16.600l-5.100 2.800L8 13.800 3.800 9.900l5.700-.7Z"/>'],
 };
 const isHex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 const isLight = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 170; };
@@ -728,7 +824,6 @@ function areaStats(a) {
   xy.forEach(([x, y], i) => { const [u, v] = xy[(i + 1) % xy.length], k = x * v - u * y; s += k; cx += (x + u) * k; cy += (y + v) * k; });
   return { m2: Math.abs(s / 2), center: Math.abs(s) > 1e-6 ? pr.toLL([cx / (3 * s), cy / (3 * s)]) : ring[0] };
 }
-const fmtArea = (m2) => { const n = (v, d) => v.toLocaleString("th-TH", { maximumFractionDigits: d }); return m2 >= 400 ? `${n(m2 / 1600, 2)} ไร่ (${n(m2, 0)} ตร.ม.)` : `${n(m2, m2 < 10 ? 1 : 0)} ตร.ม.`; };
 // หัวลูกศร: มุมที่ปลายเส้น (องศา ตามเข็มจากแกน x บนจอ) และขนาดเป็น px
 function arrowHead(l) {
   const p = l.pts.map((q) => map.project(q, 20)), e = p[p.length - 1];
@@ -740,24 +835,24 @@ const ARROW = [[.6, 0], [-.5, -.52], [-.5, .52]];    // รูปหัวลู
 
 /* ===== STATE ===== */
 const KINDS = {
-  way:  { name: "แผนที่บอกทาง", hint: "ไปร้าน บ้าน งานแต่ง", title: "แผนที่บอกทาง", base: "street", tools: ["route", "pin", "text", "measure"],
+  way:  { name: tr("แผนที่บอกทาง"), hint: tr("ไปร้าน บ้าน งานแต่ง"), title: tr("แผนที่บอกทาง"), base: "street", tools: ["route", "pin", "text", "measure"],
           pic: '<rect width="170" height="92" fill="#DCE8D8"/><path d="M-5 70H175M52 -5V97M120 -5V97" stroke="#fff" stroke-width="9"/><path d="M12 70H52V30H98" stroke="#1668E3" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 34c0 0 12-13 12-21a12 12 0 0 0-24 0c0 8 12 21 12 21Z" fill="#E5482D"/><circle cx="100" cy="13" r="4.500" fill="#fff"/>' },
-  trip: { name: "เส้นทางทริป", hint: "วิ่ง ปั่น เดินป่า ขับรถ", title: "ทริปของฉัน", base: "street", tools: ["route", "pin", "text", "measure"],
+  trip: { name: tr("เส้นทางทริป"), hint: tr("วิ่ง ปั่น เดินป่า ขับรถ"), title: tr("ทริปของฉัน"), base: "street", tools: ["route", "pin", "text", "measure"],
           pic: '<rect width="170" height="92" fill="#CFE3EE"/><path d="M-5 60C40 30 70 96 110 60S160 40 176 48V97H-5Z" fill="#D9E6CC"/><path d="M16 74C44 40 60 78 88 56S130 18 154 26" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M16 74C44 40 60 78 88 56S130 18 154 26" stroke="#F08A00" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="16" cy="74" r="6" fill="#0B1D38"/><circle cx="154" cy="26" r="6" fill="#E5482D"/>' },
-  plan: { name: "ผังงาน", hint: "ตลาด งานวัด ที่จอดรถ", title: "ผังงาน", base: "sat", tools: ["equip", "pin", "text", "route", "measure"],
+  plan: { name: tr("ผังงาน"), hint: tr("ตลาด งานวัด ที่จอดรถ"), title: tr("ผังงาน"), base: "sat", tools: ["equip", "pin", "text", "route", "measure"],
           pic: '<rect width="170" height="92" fill="#E9E2D2"/><rect x="18" y="14" width="56" height="28" rx="4" fill="#1668E3"/><rect x="18" y="52" width="26" height="26" rx="4" fill="#F0B400"/><rect x="50" y="52" width="26" height="26" rx="4" fill="#F0B400"/><rect x="96" y="14" width="56" height="64" rx="4" fill="none" stroke="#0B1D38" stroke-width="3" stroke-dasharray="7 5"/><path d="M116 60V32h9a8 8 0 0 1 0 17h-9" stroke="#0B1D38" stroke-width="5" fill="none"/>' },
-  race: { name: "สนามแข่ง", hint: "ขอบถนน อุปกรณ์ ระยะ", title: "สนามแข่ง", base: "sat", tools: ["road", "equip", "route", "pin", "text", "measure"],
+  race: { name: tr("สนามแข่ง"), hint: tr("ขอบถนน อุปกรณ์ ระยะ"), title: tr("สนามแข่ง"), base: "sat", tools: ["road", "equip", "route", "pin", "text", "measure"],
           pic: '<rect width="170" height="92" fill="#B9C7A6"/><g fill="none"><path d="M40 72C10 70 18 26 48 24S86 48 108 34 156 26 150 52 100 78 40 72Z" stroke="#fff" stroke-width="16"/><path d="M40 72C10 70 18 26 48 24S86 48 108 34 156 26 150 52 100 78 40 72Z" stroke="#E5482D" stroke-width="16" stroke-dasharray="6 6"/><path d="M40 72C10 70 18 26 48 24S86 48 108 34 156 26 150 52 100 78 40 72Z" stroke="#4A5566" stroke-width="10"/></g>' },
 };
 const TOOLS = {
-  road:    ["ถนน", '<path d="M8 4L4 20M16 4l4 16M12 5v2M12 11v2M12 17v2"/>'],
-  route:   ["วาด", '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500ZM14.500 6l3 3"/>'],
-  pin:     ["หมุด", '<path d="M12 21s7-7 7-11.500a7 7 0 0 0-14 0C5 14 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.300"/>'],
-  text:    ["ข้อความ", '<path d="M5 8V5h14v3M12 5v14M9 19h6"/>'],
-  equip:   ["อุปกรณ์", '<path d="M12 4l5.500 14h-11ZM4 20h16M9.200 12h5.600"/>'],
-  measure: ["วัดระยะ", '<path d="M3 15L15 3l6 6L9 21ZM7 11l2 2M10 8l3 3M13 5l2 2"/>'],
+  road:    [tr("ถนน"), '<path d="M8 4L4 20M16 4l4 16M12 5v2M12 11v2M12 17v2"/>'],
+  route:   [tr("วาด"), '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500ZM14.500 6l3 3"/>'],
+  pin:     [tr("หมุด"), '<path d="M12 21s7-7 7-11.500a7 7 0 0 0-14 0C5 14 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.300"/>'],
+  text:    [tr("ข้อความ"), '<path d="M5 8V5h14v3M12 5v14M9 19h6"/>'],
+  equip:   [tr("อุปกรณ์"), '<path d="M12 4l5.500 14h-11ZM4 20h16M9.200 12h5.600"/>'],
+  measure: [tr("วัดระยะ"), '<path d="M3 15L15 3l6 6L9 21ZM7 11l2 2M10 8l3 3M13 5l2 2"/>'],
 };
-const SHEET_TITLES = { road: "ถนนสนาม", route: "วาด", area: "พื้นที่", pin: "หมุด", text: "ข้อความ", equip: "อุปกรณ์", base: "พื้นแผนที่", share: "บันทึกและแชร์" };
+const SHEET_TITLES = { road: tr("ถนนสนาม"), route: tr("วาด"), area: tr("พื้นที่"), pin: tr("หมุด"), text: tr("ข้อความ"), equip: tr("อุปกรณ์"), base: tr("พื้นแผนที่"), share: tr("บันทึกและแชร์") };
 
 const STORE_KEY = "course-builder-v1";            // ที่เก็บรุ่นเก่า (งานเดียว) อ่านครั้งเดียวตอนย้ายเข้ารุ่นใหม่
 const IDX_KEY = "me.index", CUR_KEY = "me.cur", MIG_KEY = "me.migrated", P_KEY = "me.p.";
@@ -810,18 +905,19 @@ function cleanProject(d) {
 /* ===== เก็บงานในเครื่อง (หลายงาน) ===== */
 const readJson = (key, def) => { try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch (e) { return def; } };
 const readIndex = () => { const v = readJson(IDX_KEY, []); return Array.isArray(v) ? v.filter((p) => p && typeof p.id === "string") : []; };
+// force = มีการแก้ไขจริง: เก็บงานใหม่และเปลี่ยนเวลา "แก้ล่าสุด"; ไม่ force = แค่จำมุมมอง
 function store(force) {
   if (!curId) return false;
-  const idx = readIndex(), known = idx.some((p) => p.id === curId);
+  const idx = readIndex(), known = idx.find((p) => p.id === curId);
   if (!known && !force) return false;
   try {
     localStorage.setItem(P_KEY + curId, JSON.stringify({ v: 1, data: state }));
-    localStorage.setItem(IDX_KEY, JSON.stringify([{ id: curId, title: state.title, kind: state.kind, t: Date.now() }, ...idx.filter((p) => p.id !== curId)]));
+    localStorage.setItem(IDX_KEY, JSON.stringify([{ id: curId, title: state.title, kind: state.kind, t: force || !known ? Date.now() : known.t }, ...idx.filter((p) => p.id !== curId)]));
     localStorage.setItem(CUR_KEY, curId);
     return true;
   } catch (e) {
     console.warn("Failed to save:", e);
-    toast("บันทึกไม่สำเร็จ พื้นที่ในเครื่องเต็ม ให้บันทึกเป็นไฟล์แทน");
+    toast(tr("บันทึกไม่สำเร็จ พื้นที่ในเครื่องเต็ม ให้บันทึกเป็นไฟล์แทน"));
     return false;
   }
 }
@@ -928,16 +1024,15 @@ function rebuild() {
     adjL: makeAdjFn(state.adjL, state.handleStep), adjR: makeAdjFn(state.adjR, state.handleStep) }) : null;
   drawRoad();
   if (!dragging) drawHandles();
-  $("meta").textContent = road ? `ยาว ${fmtDist(road.length)} จากจุด GPS ${state.track.length} จุด` : "";
+  $("meta").textContent = road ? tr("ยาว {0} จากจุด GPS {1} จุด", fmtDist(road.length), state.track.length) : "";
   for (const el of document.querySelectorAll(".road-only")) el.hidden = !road;
   $("road-empty").hidden = !!road;
   persist();
 }
-const fmtDist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)} กม.` : `${Math.round(m)} ม.`);
 
 /* ===== ลากปรับขอบถนน ===== */
 let editEdges = false, dragging = false, rafPending = false;
-const fmtM = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)} ม.`;
+const fmtM = (v) => tr("{0}{1} ม.", v >= 0 ? "+" : "−", Math.abs(v).toFixed(2));
 function setEdgeStatus(text) { document.getElementById("edge-status").textContent = text; }
 
 function drawHandles() {
@@ -975,7 +1070,7 @@ function addHandle(side, key, s, c, n, i) {
       setKnot(other, key, (other[key] || 0) - delta);   // ขอบอีกฝั่งเลื่อนตามไปทิศเดียวกัน ความกว้างคงเดิม
     }
     m.setLatLng(posAt(lateralOf()));
-    setEdgeStatus(`ขอบ${side === "L" ? "ซ้าย" : "ขวา"} ที่ ${Math.round(s)} ม. : ${fmtM(store[key] || 0)} (${(store[key] || 0) >= 0 ? "ออกนอก" : "เข้าใน"})`);
+    setEdgeStatus(tr("ขอบ{0} ที่ {1} ม. : {2} ({3})", side === "L" ? tr("ซ้าย") : tr("ขวา"), Math.round(s), fmtM(store[key] || 0), (store[key] || 0) >= 0 ? tr("ออกนอก") : tr("เข้าใน")));
     if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; rebuild(); }); }
   });
   attachLoupe(m);
@@ -985,7 +1080,7 @@ function addHandle(side, key, s, c, n, i) {
     const val = store[key] || 0;
     setKnot(store, key, 0);
     if (document.getElementById("mode-both").checked) { const other = side === "L" ? state.adjR : state.adjL; setKnot(other, key, (other[key] || 0) + val); }
-    setEdgeStatus(`คืนค่าขอบ${side === "L" ? "ซ้าย" : "ขวา"} ที่ ${Math.round(s)} ม.`);
+    setEdgeStatus(tr("คืนค่าขอบ{0} ที่ {1} ม.", side === "L" ? tr("ซ้าย") : tr("ขวา"), Math.round(s)));
     rebuild();
   });
 }
@@ -995,11 +1090,11 @@ function setEditEdges(on) {
   editEdges = on;
   const b = document.getElementById("btn-edit-edges");
   b.setAttribute("aria-pressed", String(on));
-  b.textContent = on ? "เลิกปรับขอบ" : "เริ่มลากปรับขอบ";
+  b.textContent = on ? tr("เลิกปรับขอบ") : tr("เริ่มลากปรับขอบ");
   b.classList.toggle("primary", !on);
   if (on) { if (mode) endMode(); map.doubleClickZoom.disable(); } else map.doubleClickZoom.enable();
   drawHandles();
-  if (on) toast("ลากจุดบนเส้นขอบเข้าหรือออกได้เลย");
+  if (on) toast(tr("ลากจุดบนเส้นขอบเข้าหรือออกได้เลย"));
 }
 document.getElementById("btn-edit-edges").addEventListener("click", () => setEditEdges(!editEdges));
 document.getElementById("in-hstep").addEventListener("change", (e) => {
@@ -1009,7 +1104,7 @@ document.getElementById("in-hstep").addEventListener("change", (e) => {
   state.handleStep = ns; rebuild();
 });
 document.getElementById("btn-reset-edges").addEventListener("click", () => {
-  state.adjL = {}; state.adjR = {}; rebuild(); toast("คืนค่าขอบถนนแล้ว กดย้อนกลับได้");
+  state.adjL = {}; state.adjR = {}; rebuild(); toast(tr("คืนค่าขอบถนนแล้ว กดย้อนกลับได้"));
 });
 
 /* ===== EQUIPMENT ===== */
@@ -1030,7 +1125,7 @@ function addMarker(item) {
 function renderItems() {
   equipLayer.clearLayers(); markers.clear();
   for (const it of state.items) addMarker(it);
-  document.getElementById("eq-count").textContent = `บนแผนที่ ${state.items.length} ชิ้น`;
+  document.getElementById("eq-count").textContent = tr("บนแผนที่ {0} ชิ้น", state.items.length);
 }
 function refreshIcon(item) { const m = markers.get(item.id); if (m) m.setIcon(iconFor(item)); }
 // หมุนตามแนวถนน: มุมบนจอ (องศา ตามเข็ม) จาก tangent ในระบบ x=ตะวันออก y=เหนือ
@@ -1050,7 +1145,7 @@ function placeAt(type, latlng, snap) {
   }
   const item = { id: nextId++, type, lat, lng, rot, label: "" };
   state.items.push(item); addMarker(item); persist();
-  document.getElementById("eq-count").textContent = `บนแผนที่ ${state.items.length} ชิ้น`;
+  document.getElementById("eq-count").textContent = tr("บนแผนที่ {0} ชิ้น", state.items.length);
   return item;
 }
 function placeAlong(type, side, from, to, gap, outM) {
@@ -1089,7 +1184,7 @@ function showSelected() {
   if (!it) return;
   document.getElementById("sel-name").textContent = EQUIP[it.type].name;
   const s = kmOf(it.lat, it.lng);
-  document.getElementById("sel-km").textContent = s == null ? "" : `ที่ ${Math.round(s)} ม.`;
+  document.getElementById("sel-km").textContent = s == null ? "" : tr("ที่ {0} ม.", Math.round(s));
   document.getElementById("in-rot").value = it.rot;
   document.getElementById("out-rot").textContent = `${it.rot}°`;
   document.getElementById("in-rot").disabled = !!EQUIP[it.type].fixedUp;
@@ -1221,7 +1316,7 @@ function removeSelected() {
   if (!sel) return;
   listOf(sel.t).splice(sel.i, 1);
   sel = null; renderDrawings(); persist(); closeSheet();
-  toast("ลบแล้ว กดย้อนกลับได้");
+  toast(tr("ลบแล้ว กดย้อนกลับได้"));
 }
 
 /* ===== โหมดแตะแผนที่ ===== */
@@ -1230,8 +1325,8 @@ function setMode(m, text, opts = {}) {
   mode = m;
   $("modebar").hidden = false; $("tools").hidden = true;
   setModeText(text, opts.big);
-  $("mode-undo").hidden = !opts.undo; $("mode-undo").textContent = opts.undoText || "ลบจุดล่าสุด";
-  $("mode-done").textContent = opts.done || "เสร็จ";
+  $("mode-undo").hidden = !opts.undo; $("mode-undo").textContent = opts.undoText || tr("ลบจุดล่าสุด");
+  $("mode-done").textContent = opts.done || tr("เสร็จ");
   $("map").classList.toggle("placing", m !== "found");
   syncDock();
 }
@@ -1302,16 +1397,16 @@ function startLine(i) {
 }
 function lineStatus() {
   const l = state.lines[lineIdx];
-  setModeText(l && l.pts.length > 1 ? "แตะต่อไปเรื่อยๆ" : l ? "แตะจุดถัดไป" : "แตะแผนที่ตรงจุดเริ่ม", l && l.pts.length > 1 ? fmtDist(lineLength(l.pts)) : "");
+  setModeText(l && l.pts.length > 1 ? tr("แตะต่อไปเรื่อยๆ") : l ? tr("แตะจุดถัดไป") : tr("แตะแผนที่ตรงจุดเริ่ม"), l && l.pts.length > 1 ? fmtDist(lineLength(l.pts)) : "");
 }
 /* ===== วาดด้วยการลากนิ้ว: วาดอิสระ ลูกศร สี่เหลี่ยม วงกลม ===== */
 // หนึ่งนิ้ว = วาด, สองนิ้ว = เลื่อนและซูมแผนที่ (ถ้าวางนิ้วที่สองระหว่างวาด เส้นที่ค้างจะถูกทิ้ง)
-const SKETCH = { free: "ลากนิ้ววาดได้เลย", arrow: "ลากจากต้นทางไปทางที่จะชี้", rect: "ลากจากมุมหนึ่งไปอีกมุม", circle: "ลากจากกลางวงออกไป" };
+const SKETCH = { free: tr("ลากนิ้ววาดได้เลย"), arrow: tr("ลากจากต้นทางไปทางที่จะชี้"), rect: tr("ลากจากมุมหนึ่งไปอีกมุม"), circle: tr("ลากจากกลางวงออกไป") };
 const fingers = new Set();
 let stroke = null, strokes = 0;
 function startSketch(type) {
   closeSheet(); deselectItem(); sel = null; strokes = 0;
-  setMode(type, `${SKETCH[type]}${touch.matches ? " ใช้สองนิ้วเลื่อนแผนที่" : ""}`, { undoText: "ลบเส้นล่าสุด", done: type === "free" ? "เสร็จ" : "ยกเลิก" });
+  setMode(type, `${SKETCH[type]}${touch.matches ? tr(" ใช้สองนิ้วเลื่อนแผนที่") : ""}`, { undoText: tr("ลบเส้นล่าสุด"), done: type === "free" ? tr("เสร็จ") : tr("ยกเลิก") });
   map.dragging.disable(); map.doubleClickZoom.disable(); $("map").classList.add("sketch");
   renderDrawings();
 }
@@ -1358,7 +1453,7 @@ addEventListener("pointerup", (e) => {
   if (!stroke || e.pointerId !== stroke.id) return;
   const type = mode, px = stroke.px; cancelStroke();
   const reach = Math.max(...px.map((p) => p.distanceTo(px[0])));
-  if (reach < 14) { toast("แตะค้างแล้วลาก"); return; }
+  if (reach < 14) { toast(tr("แตะค้างแล้วลาก")); return; }
   if (type !== "free" && px[0].distanceTo(px[px.length - 1]) < 14) return;    // ลากกลับมาที่เดิม = ไม่เอา
   const d = strokeObj(type, type === "free" ? smoothStroke(px) : px);
   const i = listOf(d.t).push(d.o) - 1;
@@ -1373,14 +1468,14 @@ function startArea() {
 }
 function areaStatus() {
   const a = state.areas[areaIdx], n = a ? a.pts.length : 0;
-  setModeText(n > 2 ? "แตะมุมต่อไป หรือกดเสร็จ" : n ? `แตะมุมต่อไป อีกอย่างน้อย ${3 - n} มุม` : "แตะมุมแรกของพื้นที่", n > 2 ? fmtArea(areaStats(a).m2) : "");
+  setModeText(n > 2 ? tr("แตะมุมต่อไป หรือกดเสร็จ") : n ? tr("แตะมุมต่อไป อีกอย่างน้อย {0} มุม", 3 - n) : tr("แตะมุมแรกของพื้นที่"), n > 2 ? fmtArea(areaStats(a).m2) : "");
 }
 function startTrack() {
   closeSheet(); deselect();
   setMode("track", "", { undo: true });
   trackStatus();
 }
-function trackStatus() { setModeText(road ? "แตะต่อตามแนวกลางถนน" : "แตะตามแนวกลางถนน เริ่มจากจุดสตาร์ท", road ? fmtDist(road.length) : ""); }
+function trackStatus() { setModeText(road ? tr("แตะต่อตามแนวกลางถนน") : tr("แตะตามแนวกลางถนน เริ่มจากจุดสตาร์ท"), road ? fmtDist(road.length) : ""); }
 function applyTrack() {
   if (state.track.length === 1 || !proj) proj = makeProjection(state.track[0] || [map.getCenter().lat, map.getCenter().lng]);
   rebuild(); renderTrackDot(); trackStatus();
@@ -1389,7 +1484,7 @@ function renderTrackDot() {
   measureLayer.clearLayers();
   if (mode === "track" && state.track.length === 1) L.circleMarker(state.track[0], { radius: 7, color: "#fff", weight: 3, fillColor: "#0B1D38", fillOpacity: 1, interactive: false }).addTo(measureLayer);
 }
-function startMeasure() { closeSheet(); deselect(); clearMeasure(); setMode("measure", "แตะแผนที่เพื่อวัดระยะ", { undo: true }); }
+function startMeasure() { closeSheet(); deselect(); clearMeasure(); setMode("measure", tr("แตะแผนที่เพื่อวัดระยะ"), { undo: true }); }
 function clearMeasure() { measurePoints = []; measureLayer.clearLayers(); }
 function drawMeasure() {
   measureLayer.clearLayers();
@@ -1398,12 +1493,12 @@ function drawMeasure() {
     L.polyline(measurePoints, { color: "#FFD21F", weight: 3, dashArray: "8 7", interactive: false }).addTo(measureLayer);
   }
   for (const p of measurePoints) L.circleMarker(p, { radius: 6, color: "#0B1D38", weight: 2, fillColor: "#FFD21F", fillOpacity: 1, interactive: false }).addTo(measureLayer);
-  setModeText(measurePoints.length > 1 ? "แตะเพิ่มเพื่อวัดต่อ" : "แตะแผนที่เพื่อวัดระยะ", measurePoints.length > 1 ? fmtDist(lineLength(measurePoints)) : "");
+  setModeText(measurePoints.length > 1 ? tr("แตะเพิ่มเพื่อวัดต่อ") : tr("แตะแผนที่เพื่อวัดระยะ"), measurePoints.length > 1 ? fmtDist(lineLength(measurePoints)) : "");
 }
 function setPlacing(type) {
   if (!type) { if (placingType) endMode(); return; }
   closeSheet(); deselect(); deselectItem();
-  setMode("equip", `แตะแผนที่เพื่อวาง ${EQUIP[type].name}`);
+  setMode("equip", tr("แตะแผนที่เพื่อวาง {0}", EQUIP[type].name));
   placingType = type;
 }
 
@@ -1442,7 +1537,7 @@ function onMapTap(latlng) {
   if (sel || selectedId) { deselect(); deselectItem(); closeSheet(); }
   else if (sheetName && sheetName !== "road") closeSheet();
   const s = kmOf(pt[0], pt[1]);
-  if (s != null) { lastClickS = s; $("click-info").textContent = `จุดที่แตะ ≈ ${Math.round(s)} ม.`; }
+  if (s != null) { lastClickS = s; $("click-info").textContent = tr("จุดที่แตะ ≈ {0} ม.", Math.round(s)); }
 }
 map.on("click", (e) => onMapTap(e.latlng));
 map.on("zoomend", drawRoad);
@@ -1552,19 +1647,19 @@ const showWidth = choices("line-width", WIDTHS.map(([n, w]) => [w, n]), (v) => c
 function syncLine() {
   const l = sel && sel.t === "line" ? objOf(sel) : null, v = l || next.line;
   showDash(v.dash); showLineColor(v.color); showWidth(v.width);
-  if (l) $("line-info").textContent = `ยาว ${fmtDist(lineLength(l.pts))}${!l.free && l.pts.length <= MAX_VERTEX ? " ลากจุดขาวเพื่อปรับแนว" : ""}`;
+  if (l) $("line-info").textContent = tr("ยาว {0}{1}", fmtDist(lineLength(l.pts)), !l.free && l.pts.length <= MAX_VERTEX ? tr(" ลากจุดขาวเพื่อปรับแนว") : "");
   $("draw-new").hidden = !!l; $("line-edit").hidden = !l; $("btn-gpx-line").hidden = !!l;
   $("btn-line-more").hidden = !l || l.free;
   $("in-arrow").checked = !!l && l.arrow;
 }
 $("in-arrow").addEventListener("change", (e) => { if (sel?.t !== "line") return; objOf(sel).arrow = e.target.checked; renderDrawings(); persist(); });
 const DRAW = [
-  ["line", "แตะทีละจุด", '<path d="M8 34L22 12L38 30L52 10" stroke="#1668E3" stroke-width="4"/><g fill="#fff" stroke="#1668E3" stroke-width="2.500"><circle cx="8" cy="34" r="4"/><circle cx="22" cy="12" r="4"/><circle cx="38" cy="30" r="4"/><circle cx="52" cy="10" r="4"/></g>', () => startLine()],
-  ["free", "วาดอิสระ", '<path d="M6 30C12 6 24 8 24 22S12 38 28 34 40 8 54 14" stroke="#1668E3" stroke-width="4"/>', () => startSketch("free")],
-  ["arrow", "ลูกศร", '<path d="M8 34L42 14" stroke="#1668E3" stroke-width="4"/><path d="M54 7L40 7.500 47 20Z" fill="#1668E3"/>', () => startSketch("arrow")],
-  ["rect", "สี่เหลี่ยม", '<rect x="9" y="8" width="42" height="26" rx="1" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startSketch("rect")],
-  ["circle", "วงกลม", '<circle cx="30" cy="21" r="15" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startSketch("circle")],
-  ["area", "พื้นที่หลายมุม", '<path d="M10 14L32 6L52 20L40 36L16 34Z" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startArea()],
+  ["line", tr("แตะทีละจุด"), '<path d="M8 34L22 12L38 30L52 10" stroke="#1668E3" stroke-width="4"/><g fill="#fff" stroke="#1668E3" stroke-width="2.500"><circle cx="8" cy="34" r="4"/><circle cx="22" cy="12" r="4"/><circle cx="38" cy="30" r="4"/><circle cx="52" cy="10" r="4"/></g>', () => startLine()],
+  ["free", tr("วาดอิสระ"), '<path d="M6 30C12 6 24 8 24 22S12 38 28 34 40 8 54 14" stroke="#1668E3" stroke-width="4"/>', () => startSketch("free")],
+  ["arrow", tr("ลูกศร"), '<path d="M8 34L42 14" stroke="#1668E3" stroke-width="4"/><path d="M54 7L40 7.500 47 20Z" fill="#1668E3"/>', () => startSketch("arrow")],
+  ["rect", tr("สี่เหลี่ยม"), '<rect x="9" y="8" width="42" height="26" rx="1" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startSketch("rect")],
+  ["circle", tr("วงกลม"), '<circle cx="30" cy="21" r="15" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startSketch("circle")],
+  ["area", tr("พื้นที่หลายมุม"), '<path d="M10 14L32 6L52 20L40 36L16 34Z" fill="#F08A00" fill-opacity=".28" stroke="#F08A00" stroke-width="3"/>', () => startArea()],
 ];
 choices("draw-kinds", DRAW.map(([k, n, pic]) => [k, `<svg width="60" height="42" viewBox="0 0 60 42" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pic}</svg>${n}`]), (k) => DRAW.find((d) => d[0] === k)[3]());
 
@@ -1574,7 +1669,7 @@ function syncArea() {
   const a = sel && sel.t === "area" ? objOf(sel) : null;
   if (!a) return;
   showAreaColor(a.color); showFill(a.fill);
-  $("area-info").textContent = `ขนาด ${fmtArea(areaStats(a).m2)}${a.shape === "circle" ? ` รัศมี ${fmtDist(map.distance(a.pts[0], a.pts[1]))}` : ""}`;
+  $("area-info").textContent = tr("ขนาด {0}{1}", fmtArea(areaStats(a).m2), a.shape === "circle" ? tr(" รัศมี {0}", fmtDist(map.distance(a.pts[0], a.pts[1]))) : "");
   if (document.activeElement !== $("area-text")) $("area-text").value = a.text;
 }
 $("area-text").addEventListener("input", (e) => { const a = objOf(sel); if (sel?.t === "area" && a) { a.text = e.target.value; renderDrawings(); persist(); } });
@@ -1585,7 +1680,7 @@ $("btn-line-del").addEventListener("click", removeSelected);
 const showPinIcon = choices("pin-icons", Object.entries(PINS).map(([k, [n, p]]) => [k, icon24(p, "#0B1D38") + n]), (v) => {
   if (sel && sel.t === "pin") { change("pin", "pin", "icon", v, syncPin); return; }
   next.pin.icon = v; closeSheet();
-  setMode("pin", `แตะแผนที่เพื่อวางหมุด${v === "dot" ? "" : ` ${PINS[v][0]}`}`, { done: "ยกเลิก" }); renderDrawings();
+  setMode("pin", tr("แตะแผนที่เพื่อวางหมุด{0}", v === "dot" ? "" : ` ${PINS[v][0]}`), { done: tr("ยกเลิก") }); renderDrawings();
 });
 const showPinColor = choices("pin-color", swatch(), (v) => change("pin", "pin", "color", v, syncPin));
 function syncPin() {
@@ -1612,14 +1707,14 @@ $("text-text").addEventListener("input", (e) => {
 });
 $("btn-text-place").addEventListener("click", () => {
   pendingText = $("text-text").value.trim();
-  if (!pendingText) { toast("พิมพ์ข้อความก่อน"); $("text-text").focus(); return; }
+  if (!pendingText) { toast(tr("พิมพ์ข้อความก่อน")); $("text-text").focus(); return; }
   $("text-text").blur(); closeSheet();
-  setMode("text", `แตะแผนที่เพื่อวาง "${pendingText}"`, { done: "ยกเลิก" }); renderDrawings();
+  setMode("text", tr("แตะแผนที่เพื่อวาง \"{0}\"", pendingText), { done: tr("ยกเลิก") }); renderDrawings();
 });
 $("btn-text-del").addEventListener("click", removeSelected);
 
 const showBase = choices("base-list", Object.entries(BASES).map(([k, b]) => [k, `<svg class="base-pic" viewBox="0 0 96 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${b.pic}</svg>${b.name}`]), (v) => { state.base = v; setBase(v); persist(); syncBase(); });
-function syncBase() { showBase(state.base); $("base-note").textContent = { sat: "ภาพถ่ายจริง เหมาะกับผังงานและสนาม", street: "มีชื่อถนนและสถานที่ เหมาะกับแผนที่บอกทาง", plain: "พื้นเรียบ เห็นเส้นและหมุดชัด" }[state.base]; }
+function syncBase() { showBase(state.base); $("base-note").textContent = { sat: tr("ภาพถ่ายจริง เหมาะกับผังงานและสนาม"), street: tr("มีชื่อถนนและสถานที่ เหมาะกับแผนที่บอกทาง"), plain: tr("พื้นเรียบ เห็นเส้นและหมุดชัด") }[state.base]; }
 $("btn-base").addEventListener("click", () => (sheetName === "base" ? closeSheet() : openSheet("base")));
 
 /* ===== UI WIRING ===== */
@@ -1627,7 +1722,7 @@ function toast(msg) {
   const el = $("toast"); el.textContent = msg; el.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { el.hidden = true; }, 3000);
 }
-const RANGES = [["in-width", "width", (v) => `${v.toFixed(1)} ม.`, rebuild], ["in-shift", "shift", (v) => `${v.toFixed(2)} ม.`, rebuild], ["in-smooth", "smooth", (v) => `${v} ม.`, rebuild],
+const RANGES = [["in-width", "width", (v) => tr("{0} ม.", v.toFixed(1)), rebuild], ["in-shift", "shift", (v) => tr("{0} ม.", v.toFixed(2)), rebuild], ["in-smooth", "smooth", (v) => tr("{0} ม.", v), rebuild],
   ["in-lw", "lw", (v) => `${v} px`, () => { drawRoad(); persist(); }], ["in-isize", "iconSize", (v) => `${v} px`, () => { renderItems(); persist(); }]];
 for (const [id, key, fmt, after] of RANGES) $(id).addEventListener("input", (e) => { state[key] = parseFloat(e.target.value); $(id.replace("in-", "out-")).textContent = fmt(state[key]); after(); });
 $("in-style").addEventListener("change", (e) => { state.style = e.target.value; drawRoad(); persist(); });
@@ -1644,12 +1739,12 @@ function renderSections() {
       const td = document.createElement("td"), inp = document.createElement("input");
       inp.type = "number"; inp.step = key === "from" || key === "to" ? "10" : "0.25"; inp.id = `sec-${idx}-${key}`;
       inp.value = Number.isFinite(sec[key]) ? sec[key] : "";
-      if (key === "width") inp.placeholder = "เดิม";
+      if (key === "width") inp.placeholder = tr("เดิม");
       inp.addEventListener("input", () => { const v = parseFloat(inp.value); sec[key] = Number.isFinite(v) ? v : (key === "width" ? null : 0); rebuild(); });
       td.appendChild(inp); tr.appendChild(td);
     }
     const td = document.createElement("td"), del = document.createElement("button");
-    del.type = "button"; del.className = "btn small"; del.textContent = "ลบ"; del.setAttribute("aria-label", `ลบช่วงที่ ${idx + 1}`);
+    del.type = "button"; del.className = "btn small"; del.textContent = tr("ลบ"); del.setAttribute("aria-label", tr("ลบช่วงที่ {0}", idx + 1));
     del.addEventListener("click", () => { state.sections.splice(idx, 1); renderSections(); rebuild(); });
     td.appendChild(del); tr.appendChild(td);
     body.appendChild(tr);
@@ -1703,11 +1798,11 @@ $("btn-line").addEventListener("click", () => {
   const v = (id, def) => { const n = parseFloat($(id).value); return Number.isFinite(n) ? n : def; };
   const type = $("in-l-type").value;
   const n = placeAlong(type, $("in-l-side").value, v("in-l-from", 0), v("in-l-to", 0), v("in-l-gap", 5), v("in-l-out", 0));
-  toast(`วาง${EQUIP[type].name} ${n} ชิ้น`);
+  toast(tr("วาง{0} {1} ชิ้น", EQUIP[type].name, n));
 });
 $("btn-clear").addEventListener("click", () => {
-  if (!state.items.length || !confirm(`ลบอุปกรณ์ทั้งหมด ${state.items.length} ชิ้นไหม`)) return;
-  state.items = []; selectedId = null; renderItems(); showSelected(); persist(); toast("ลบอุปกรณ์แล้ว กดย้อนกลับได้");
+  if (!state.items.length || !confirm(tr("ลบอุปกรณ์ทั้งหมด {0} ชิ้นไหม", state.items.length))) return;
+  state.items = []; selectedId = null; renderItems(); showSelected(); persist(); toast(tr("ลบอุปกรณ์แล้ว กดย้อนกลับได้"));
 });
 
 // ชื่อแผนที่: ช่องบนแถบหัวกับช่องหัวข้อบนรูปเป็นค่าเดียวกัน
@@ -1734,19 +1829,19 @@ function fitAll(forImage) {
   map.fitBounds(b, { paddingTopLeft: [edge, 120], paddingBottomRight: [side, forImage ? 60 : Math.min(dock, innerHeight * .55) + 40], maxZoom: 18, animate: false });
   return true;
 }
-$("btn-fit").addEventListener("click", () => { if (!fitAll()) toast("ยังไม่มีอะไรบนแผนที่"); });
-$("btn-fit-export").addEventListener("click", () => { if (!fitAll(true)) toast("ยังไม่มีอะไรบนแผนที่"); });
+$("btn-fit").addEventListener("click", () => { if (!fitAll()) toast(tr("ยังไม่มีอะไรบนแผนที่")); });
+$("btn-fit-export").addEventListener("click", () => { if (!fitAll(true)) toast(tr("ยังไม่มีอะไรบนแผนที่")); });
 
 $("btn-locate").addEventListener("click", () => {
-  if (!navigator.geolocation) { toast("เครื่องนี้หาตำแหน่งไม่ได้"); return; }
-  toast("กำลังหาตำแหน่ง...");
+  if (!navigator.geolocation) { toast(tr("เครื่องนี้หาตำแหน่งไม่ได้")); return; }
+  toast(tr("กำลังหาตำแหน่ง..."));
   navigator.geolocation.getCurrentPosition((p) => {
     const at = [p.coords.latitude, p.coords.longitude];
     $("toast").hidden = true;
     if (mode !== "found") hereLayer.clearLayers();
     L.marker(at, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", iconSize: [18, 18], html: '<div class="me-dot"></div>' }) }).addTo(hereLayer);
     map.setView(at, Math.max(16, map.getZoom()));
-  }, (e) => toast(e.code === 1 ? "ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง เปิดได้ในตั้งค่าของเบราว์เซอร์" : "หาตำแหน่งไม่ได้ ลองอีกครั้งในที่โล่ง"), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  }, (e) => toast(e.code === 1 ? tr("ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง เปิดได้ในตั้งค่าของเบราว์เซอร์") : tr("หาตำแหน่งไม่ได้ ลองอีกครั้งในที่โล่ง")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 
 /* ===== ค้นหาสถานที่ (Nominatim ของ OpenStreetMap) =====
@@ -1756,7 +1851,7 @@ $("btn-locate").addEventListener("click", () => {
 const GEOCODER = "https://nominatim.openstreetmap.org/search";
 const geoCache = new Map();
 let geoLast = 0, geoBusy = false;
-function openSearch() { closeSheet(); if (mode) endMode(); $("search").hidden = false; if (!$("search-list").children.length) searchNote("พิมพ์ชื่อสถานที่ แล้วกดค้นหา หรือวางพิกัด เช่น 13.7563, 100.5018"); $("search-q").focus(); }
+function openSearch() { closeSheet(); if (mode) endMode(); $("search").hidden = false; if (!$("search-list").children.length) searchNote(tr("พิมพ์ชื่อสถานที่ แล้วกดค้นหา หรือวางพิกัด เช่น 13.7563, 100.5018")); $("search-q").focus(); }
 function closeSearch() { $("search").hidden = true; $("search-q").blur(); }
 function searchNote(text) { const p = document.createElement("p"); p.className = "hint"; p.style.padding = "14px 10px"; p.textContent = text; $("search-list").replaceChildren(p); }
 async function geocode(q) {
@@ -1782,10 +1877,10 @@ $("search-form").addEventListener("submit", async (e) => {
   if (!q || geoBusy) return;
   const ll = q.match(/^(-?\d{1,2}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)$/);
   if (ll && Math.abs(+ll[1]) <= 85 && Math.abs(+ll[2]) <= 180) { goFound({ lat: +ll[1], lng: +ll[2], name: "", full: q, box: null }); return; }
-  geoBusy = true; searchNote("กำลังค้นหา..."); $("search-q").blur();
+  geoBusy = true; searchNote(tr("กำลังค้นหา...")); $("search-q").blur();
   try {
     const list = await geocode(q);
-    if (!list.length) { searchNote(`ไม่พบ "${q}" ลองใส่ชื่ออำเภอหรือจังหวัดต่อท้าย`); return; }
+    if (!list.length) { searchNote(tr("ไม่พบ \"{0}\" ลองใส่ชื่ออำเภอหรือจังหวัดต่อท้าย", q)); return; }
     $("search-list").replaceChildren(...list.map((r) => {
       const b = document.createElement("button"), s = document.createElement("span"), n = document.createElement("b"), f = document.createElement("small");
       b.type = "button"; b.className = "item"; b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${TOOLS.pin[1]}</svg>`;
@@ -1793,7 +1888,7 @@ $("search-form").addEventListener("submit", async (e) => {
       b.addEventListener("click", () => goFound(r));
       return b;
     }));
-  } catch (err) { console.warn("search failed:", err); searchNote("ค้นหาไม่ได้ตอนนี้ เช็คอินเทอร์เน็ตแล้วลองใหม่"); }
+  } catch (err) { console.warn("search failed:", err); searchNote(tr("ค้นหาไม่ได้ตอนนี้ เช็คอินเทอร์เน็ตแล้วลองใหม่")); }
   finally { geoBusy = false; }
 });
 function goFound(r) {
@@ -1803,7 +1898,7 @@ function goFound(r) {
   else map.setView([r.lat, r.lng], 17, { animate: false });
   hereLayer.clearLayers();
   L.marker([r.lat, r.lng], { interactive: false, keyboard: false, icon: pinIcon({ icon: "dot", color: "#0B1D38", text: r.name }, false) }).addTo(hereLayer);
-  found = null; setMode("found", r.name ? "ปักหมุดไว้ตรงนี้ไหม" : "ปักหมุดที่พิกัดนี้ไหม", { undo: true, undoText: "ไม่ต้อง", done: "ปักหมุด", big: r.name });
+  found = null; setMode("found", r.name ? tr("ปักหมุดไว้ตรงนี้ไหม") : tr("ปักหมุดที่พิกัดนี้ไหม"), { undo: true, undoText: tr("ไม่ต้อง"), done: tr("ปักหมุด"), big: r.name });
   found = r;
 }
 
@@ -1839,10 +1934,10 @@ async function saveToUrl() {
   try {
     link = `${location.origin}${location.pathname}#d=${await encodeProject()}`;
     await navigator.clipboard.writeText(link);
-    toast(link.length > LONG_LINK ? "คัดลอกแล้ว แต่ลิงก์ยาวมาก แนะนำส่งเป็นไฟล์งานแทน" : "คัดลอกลิงก์แล้ว ส่งให้คนอื่นเปิดได้");
+    toast(link.length > LONG_LINK ? tr("คัดลอกแล้ว แต่ลิงก์ยาวมาก แนะนำส่งเป็นไฟล์งานแทน") : tr("คัดลอกลิงก์แล้ว ส่งให้คนอื่นเปิดได้"));
   } catch (e) {
     console.warn("share failed:", e);
-    if (link) prompt("คัดลอกลิงก์นี้", link); else toast("สร้างลิงก์ไม่สำเร็จ ให้บันทึกเป็นไฟล์งานแทน");
+    if (link) prompt(tr("คัดลอกลิงก์นี้"), link); else toast(tr("สร้างลิงก์ไม่สำเร็จ ให้บันทึกเป็นไฟล์งานแทน"));
   }
 }
 $("btn-share").addEventListener("click", saveToUrl);
@@ -1856,11 +1951,11 @@ async function loadFromUrl() {
     const obj = hash ? await decodeProject(hash) : JSON.parse(atob(old));
     const data = obj && obj.v === 1 ? cleanProject(obj.data) : null;
     if (!data) throw new Error("not a project");
-    if (importProject(data)) toast("เปิดงานจากลิงก์แล้ว เก็บไว้ในงานของฉัน");
+    if (importProject(data)) toast(tr("เปิดงานจากลิงก์แล้ว เก็บไว้ในงานของฉัน"));
     return true;
   } catch (e) {
     console.warn("Failed to load from URL:", e);
-    toast("เปิดลิงก์ไม่ได้ ลิงก์อาจถูกตัดหรือไม่ครบ");
+    toast(tr("เปิดลิงก์ไม่ได้ ลิงก์อาจถูกตัดหรือไม่ครบ"));
     return false;
   }
 }
@@ -1871,12 +1966,13 @@ $("home-open").addEventListener("click", () => $("file-json").click());
 $("file-json").addEventListener("change", async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    if (f.size > 10 * 1024 * 1024) throw new Error("ไฟล์มีขนาดใหญ่เกินไป");
+    if (f.size > 50 * 1024 * 1024) throw new Error(tr("ไฟล์มีขนาดใหญ่เกินไป"));
     let obj; try { obj = JSON.parse(await f.text()); } catch (err) { obj = null; }
+    if (obj && Array.isArray(obj.maps)) { openRestore(obj); e.target.value = ""; return; }
     const data = obj && obj.v === 1 ? cleanProject(obj.data) : null;
-    if (!data) throw new Error("ไม่ใช่ไฟล์งานของ Map Editor");
-    if (importProject(data)) toast("เปิดไฟล์งานแล้ว");
-  } catch (err) { toast(`เปิดไฟล์ไม่ได้: ${err.message}`); }
+    if (!data) throw new Error(tr("ไม่ใช่ไฟล์งานของ Map Editor"));
+    if (importProject(data)) toast(tr("เปิดไฟล์งานแล้ว"));
+  } catch (err) { toast(tr("เปิดไฟล์ไม่ได้: {0}", err.message)); }
   e.target.value = "";
 });
 function parseGpx(text) {
@@ -1888,7 +1984,7 @@ function parseGpx(text) {
     const nameEl = doc.querySelector("trk > name") || doc.querySelector("metadata > name");
     return { track, name: nameEl ? nameEl.textContent.trim() : "" };
   } catch (e) {
-    throw new Error("GPX format ไม่ถูกต้อง");
+    throw new Error(tr("GPX format ไม่ถูกต้อง"));
   }
 }
 // ลดจุดที่ไม่ช่วยให้รูปเส้นต่างไป (คลาดเคลื่อนไม่เกิน tol เมตร)
@@ -1901,9 +1997,9 @@ for (const [id, t] of [["btn-gpx-line", "line"], ["btn-gpx", "track"], ["btn-gpx
 $("file-gpx").addEventListener("change", async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    if (f.size > 50 * 1024 * 1024) throw new Error("ไฟล์มีขนาดใหญ่เกินไป");
+    if (f.size > 50 * 1024 * 1024) throw new Error(tr("ไฟล์มีขนาดใหญ่เกินไป"));
     const g = parseGpx(await f.text());
-    if (g.track.length < 2) throw new Error("ไม่พบเส้นทางในไฟล์นี้");
+    if (g.track.length < 2) throw new Error(tr("ไม่พบเส้นทางในไฟล์นี้"));
     const name = g.name || f.name.replace(/\.gpx$/i, "");
     if (gpxTarget === "track") { endMode(); Object.assign(state, { track: g.track, title: name, name }); startCourse(true); addStart(); openSheet("road"); }
     else if (gpxTarget === "race") { importProject({ ...blank("race"), track: g.track, title: name, name }); addStart(); openSheet("road"); }
@@ -1913,14 +2009,14 @@ $("file-gpx").addEventListener("change", async (e) => {
       else { state.lines.push(line); persist(); renderDrawings(); fitAll(); }
       selectObj("line", state.lines.length - 1); fitAll();
     }
-    toast(`เปิด ${name} แล้ว`);
-  } catch (err) { console.warn(err); toast(`เปิด GPX ไม่ได้: ${err.message}`); }
+    toast(tr("เปิด {0} แล้ว", name));
+  } catch (err) { console.warn(err); toast(tr("เปิด GPX ไม่ได้: {0}", err.message)); }
   e.target.value = "";
 });
 
 $("btn-track-draw").addEventListener("click", startTrack);
 $("btn-track-more").addEventListener("click", startTrack);
-$("btn-sample").addEventListener("click", () => { Object.assign(state, { track: DEFAULT_TRACK.map((p) => [...p]), title: "สนามตัวอย่าง", name: "สนามตัวอย่าง" }); startCourse(true); addStart(); });
+$("btn-sample").addEventListener("click", () => { Object.assign(state, { track: DEFAULT_TRACK.map((p) => [...p]), title: tr("สนามตัวอย่าง"), name: tr("สนามตัวอย่าง") }); startCourse(true); addStart(); });
 // วางจุด Start ที่ต้นสนามให้ ตอนเริ่มสนามใหม่
 function addStart() {
   if (!road || state.items.some((i) => i.type === "start")) return;
@@ -1933,7 +2029,7 @@ function addStart() {
 async function exportPng() {
   await document.fonts.ready;
   const btn = document.getElementById("btn-png");
-  btn.disabled = true; btn.textContent = "กำลังสร้างภาพ…";
+  btn.disabled = true; btn.textContent = tr("กำลังสร้างภาพ…");
   try {
     const scale = parseInt(document.getElementById("in-scale").value, 10);
     const size = map.getSize(), z = map.getZoom();
@@ -2058,14 +2154,14 @@ async function exportPng() {
 
     drawFrame(ctx, W, H, scale, imgCache);
     cv.toBlob((blob) => {
-      if (!blob) { toast("สร้างภาพไม่สำเร็จ"); return; }
+      if (!blob) { toast(tr("สร้างภาพไม่สำเร็จ")); return; }
       downloadBlob(blob, `${fileName()}.png`);
-      toast(failed ? `บันทึกแล้ว แต่พื้นแผนที่ ${failed} ช่องโหลดไม่ขึ้น` : "บันทึกภาพแล้ว");
+      toast(failed ? tr("บันทึกแล้ว แต่พื้นแผนที่ {0} ช่องโหลดไม่ขึ้น", failed) : tr("บันทึกภาพแล้ว"));
     }, "image/png");
   } catch (err) {
-    toast(`สร้างภาพไม่สำเร็จ: ${err.message}`);
+    toast(tr("สร้างภาพไม่สำเร็จ: {0}", err.message));
   } finally {
-    btn.disabled = false; btn.textContent = "บันทึกเป็นรูป";
+    btn.disabled = false; btn.textContent = tr("บันทึกเป็นรูป");
   }
 }
 // กรอบภาพ: หัวข้อ, คำอธิบายสัญลักษณ์, มาตราส่วน, ทิศเหนือ
@@ -2091,27 +2187,30 @@ function drawFrame(ctx, W, H, k, imgCache) {
   ctx.font = `700 ${10 * k}px "Chakra Petch", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("N", nx, ny + 11 * k);
   // มาตราส่วน
   const mPerCanvasPx = metersPerPixel() / k;
-  const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
+  const mi = settings.dist === "mi";
+  const nice = mi ? [25, 50, 100, 200, 500, 1000].map((v) => v * M_PER_FT).concat([.25, .5, 1, 2, 5, 10, 20, 50, 100].map((v) => v * M_PER_MI))
+    : [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
   let len = nice[0]; for (const n of nice) if (n / mPerCanvasPx <= 160 * k) len = n;
+  const lenText = mi ? (len < 400 ? tr("{0} ฟุต", Math.round(len / M_PER_FT)) : tr("{0} ไมล์", +(len / M_PER_MI).toFixed(2))) : len >= 1000 ? tr("{0} กม.", len / 1000) : tr("{0} ม.", len);
   const lpx = len / mPerCanvasPx, sx = W - pad - lpx, sy = H - pad - 10 * k;
   ctx.fillStyle = "rgba(255,255,255,.93)"; ctx.fillRect(sx - 10 * k, sy - 22 * k, lpx + 20 * k, 32 * k);
   ctx.fillStyle = "#1d2120"; ctx.fillRect(sx, sy, lpx, 4 * k); ctx.fillRect(sx, sy - 6 * k, 2 * k, 10 * k); ctx.fillRect(sx + lpx - 2 * k, sy - 6 * k, 2 * k, 10 * k);
   ctx.font = `500 ${11 * k}px "IBM Plex Mono", monospace`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-  ctx.fillText(len >= 1000 ? `${len / 1000} กม.` : `${len} ม.`, sx + lpx / 2, sy - 3 * k);
+  ctx.fillText(lenText, sx + lpx / 2, sy - 3 * k);
   // ระยะรวม + เครดิตภาพ
   ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.font = `400 ${10 * k}px "IBM Plex Sans Thai", sans-serif`;
   ctx.fillStyle = "rgba(255,255,255,.85)";
-  ctx.fillText(`${road ? `ระยะสนาม ${(road.length / 1000).toFixed(2)} กม. · ` : ""}${BASES[state.base].credit}`, pad, H - pad);
+  ctx.fillText(`${road ? tr("ระยะสนาม {0} · ", fmtDist(road.length)) : ""}${BASES[state.base].credit}`, pad, H - pad);
   // คำอธิบายสัญลักษณ์
   if (document.getElementById("in-legend").checked) {
     const types = [...new Set(state.items.map((i) => i.type))];
-    const rows = [...(road ? [{ kind: "edge", name: "ขอบสนาม" }] : []), ...types.map((t) => ({ kind: t, name: EQUIP[t].name }))];
+    const rows = [...(road ? [{ kind: "edge", name: tr("ขอบสนาม") }] : []), ...types.map((t) => ({ kind: t, name: EQUIP[t].name }))];
     if (!rows.length) return;
     const rh = 22 * k, lw = 168 * k, lh = rows.length * rh + 30 * k;
     const lx = W - pad - lw, ly = pad + 52 * k;
     ctx.fillStyle = "rgba(255,255,255,.93)"; ctx.fillRect(lx, ly, lw, lh);
     ctx.fillStyle = "#1d2120"; ctx.font = `600 ${11 * k}px "Chakra Petch", sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("สัญลักษณ์", lx + 10 * k, ly + 8 * k);
+    ctx.fillText(tr("สัญลักษณ์"), lx + 10 * k, ly + 8 * k);
     rows.forEach((r, i) => {
       const y = ly + 26 * k + i * rh + rh / 2;
       if (r.kind === "edge") {
@@ -2142,18 +2241,19 @@ function showHome() {
   endMode(); closeSheet(); deselect(); deselectItem();
   const list = readIndex().sort((a, b) => b.t - a.t);
   $("home-mine").hidden = !list.length;
+  checkReminder(list);
   $("projects").replaceChildren(...list.map((p) => {
     const kind = Object.hasOwn(KINDS, p.kind) ? p.kind : "way", title = String(p.title || KINDS[kind].title);
     const row = document.createElement("div"), b = document.createElement("button"), d = document.createElement("button");
     b.type = "button"; b.className = "item";
     b.innerHTML = `<span class="thumb" style="flex:none">${kindPic(kind)}</span><span><b></b><small></small></span>`;
     b.querySelector("b").textContent = title;
-    b.querySelector("small").textContent = `${KINDS[kind].name} แก้ล่าสุด ${new Date(p.t).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })}`;
-    b.addEventListener("click", () => { if (!openStored(p.id)) toast("เปิดงานนี้ไม่ได้ ข้อมูลเสียหาย"); });
-    d.type = "button"; d.className = "del"; d.setAttribute("aria-label", `ลบ ${title}`);
+    b.querySelector("small").textContent = tr("{0} แก้ล่าสุด {1}", KINDS[kind].name, fmtDay(p.t));
+    b.addEventListener("click", () => { if (!openStored(p.id)) toast(tr("เปิดงานนี้ไม่ได้ ข้อมูลเสียหาย")); });
+    d.type = "button"; d.className = "del"; d.setAttribute("aria-label", tr("ลบ {0}", title));
     d.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
     d.addEventListener("click", () => {
-      if (!confirm(`ลบ "${title}" ออกจากเครื่องนี้ไหม ลบแล้วเอาคืนไม่ได้`)) return;
+      if (!confirm(tr("ลบ \"{0}\" ออกจากเครื่องนี้ไหม ลบแล้วเอาคืนไม่ได้", title))) return;
       clearTimeout(store._t);
       localStorage.removeItem(P_KEY + p.id);
       localStorage.setItem(IDX_KEY, JSON.stringify(readIndex().filter((x) => x.id !== p.id)));
@@ -2166,6 +2266,132 @@ function showHome() {
   $("home").hidden = false; $("home").scrollTop = 0;
 }
 $("btn-home").addEventListener("click", showHome);
+
+/* ===== หน้าตั้งค่า ===== */
+const DAY = 864e5, REMIND_DAYS = 30;
+const readNum = (key) => +localStorage.getItem(key) || 0;
+const showLang = choices("set-lang", [["th", tr("ไทย")], ["en", "English"]], (v) => {
+  if (v === settings.lang) return;
+  settings.lang = v; saveSettings();
+  try { sessionStorage.setItem("me.openSettings", "1"); } catch (e) { /* แค่ไม่ได้กลับมาหน้านี้เอง */ }
+  location.reload();     // ข้อความถูกสร้างตอนเปิดแอป จึงเปิดใหม่ให้เปลี่ยนครบทุกจุด งานถูกบันทึกไว้แล้ว
+});
+const showDist = choices("set-dist", [["km", tr("กม. / ม.")], ["mi", tr("ไมล์ / ฟุต")]], (v) => { settings.dist = v; saveSettings(); syncSettings(); });
+const showArea = choices("set-area", [["rai", tr("ไร่")], ["sqm", tr("ตร.ม.")], ["acre", tr("เอเคอร์")]], (v) => { settings.area = v; saveSettings(); syncSettings(); });
+$("set-remind").addEventListener("change", (e) => { settings.remind = e.target.checked; saveSettings(); });
+function syncSettings() {
+  showLang(settings.lang); showDist(settings.dist); showArea(settings.area);
+  $("set-sample").textContent = `${fmtDist(2200)} · ${fmtArea(21232).split(" (")[0]}`;
+  $("set-remind").checked = settings.remind;
+  const n = readIndex().length, last = readNum(BK_KEY);
+  $("bk-count").textContent = n ? tr("มี {0} งานในเครื่องนี้", n) : tr("ยังไม่มีงานในเครื่องนี้");
+  $("bk-last").textContent = last ? tr("สำรองล่าสุด {0}", fmtDay(last)) : tr("ยังไม่เคยสำรอง");
+  $("btn-backup").disabled = !n;
+  let size = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); size += k.length + localStorage.getItem(k).length; }
+  $("set-space").textContent = tr("{0} จากประมาณ 5 MB", (size / 1048576).toFixed(2));
+  $("set-version").textContent = APP_VERSION;
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  $("btn-install").hidden = standalone; $("installed").hidden = !standalone;
+}
+function openSettings() { syncSettings(); $("install-help").hidden = true; $("settings").hidden = false; $("settings").scrollTop = 0; }
+$("btn-settings").addEventListener("click", openSettings);
+// ชื่อชิ้นส่วนและระยะบนจอถูกสร้างไปแล้วตอนเปิดงาน: สร้างใหม่เมื่อเปลี่ยนหน่วย
+$("set-close").addEventListener("click", () => { $("settings").hidden = true; if (curId) { const held = historyHold; historyHold = true; try { applyState(false); } finally { historyHold = held; } } showHome(); });
+
+let installEvent = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
+addEventListener("appinstalled", () => { installEvent = null; $("btn-install").hidden = true; $("installed").hidden = false; });
+$("btn-install").addEventListener("click", async () => {
+  if (!installEvent) { $("install-help").hidden = false; $("install-help").scrollIntoView({ block: "nearest" }); return; }
+  const ev = installEvent; installEvent = null;     // ใช้ได้ครั้งเดียวต่อหนึ่ง event
+  await ev.prompt();
+});
+
+/* ===== สำรองและกู้คืน =====
+   ไฟล์: { app: "map-editor", v: 1, t: เวลา, maps: [{ id, title, kind, t, data }] } */
+function backupAll() {
+  store(false);
+  const maps = readIndex().map((p) => { const saved = readJson(P_KEY + p.id, null); return saved && saved.data ? { ...p, data: saved.data } : null; }).filter(Boolean);
+  if (!maps.length) { toast(tr("ยังไม่มีงานในเครื่องนี้")); return; }
+  const t = Date.now(), d = new Date(t), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((v) => String(v).padStart(2, "0")).join("-");
+  downloadBlob(new Blob([JSON.stringify({ app: "map-editor", v: 1, t, maps })], { type: "application/json" }), `MapEditor-backup-${day}.json`);
+  try { localStorage.setItem(BK_KEY, String(t)); } catch (e) { /* จำวันที่ไม่ได้ ไฟล์ยังได้ครบ */ }
+  $("remind").hidden = true; syncSettings();
+  toast(tr("สำรอง {0} งานแล้ว เก็บไฟล์ไว้นอกเครื่องนี้ด้วย", maps.length));
+}
+$("btn-backup").addEventListener("click", backupAll);
+$("btn-restore").addEventListener("click", () => $("file-json").click());
+
+const sameData = (a, b) => { const k = ({ view, ...d }) => JSON.stringify(d); return k(a) === k(b); };
+let restoreRows = [], restoreMode = "both";
+const showRestoreMode = choices("restore-mode", [["both", tr("เก็บไว้ทั้งสอง")], ["replace", tr("แทนที่งานเดิม")]], (v) => { restoreMode = v; syncRestore(); });
+function openRestore(obj) {
+  const have = new Set(readIndex().map((p) => p.id));
+  restoreRows = obj.maps.map((m) => {
+    const data = m && typeof m === "object" ? cleanProject(m.data) : null;
+    if (!data) return null;
+    const id = typeof m.id === "string" && /^[a-z0-9]{6,24}$/.test(m.id) ? m.id : null, exists = !!id && have.has(id);
+    const mine = exists ? readJson(P_KEY + id, null) : null, cur = mine && cleanProject(mine.data);
+    const same = !!cur && sameData(cur, data);
+    return { id, data, t: Number.isFinite(m.t) ? m.t : Date.now(), exists, same, on: !same };
+  }).filter(Boolean);
+  if (!restoreRows.length) { toast(tr("ไม่พบงานในไฟล์นี้")); return; }
+  const bad = obj.maps.length - restoreRows.length;
+  $("restore-info").textContent = (Number.isFinite(obj.t) ? tr("ไฟล์สำรองวันที่ {0} มี {1} งาน", fmtDay(obj.t), restoreRows.length) : tr("ไฟล์นี้มี {0} งาน", restoreRows.length)) + (bad ? tr(" (อ่านไม่ได้ {0} งาน)", bad) : "");
+  $("restore-list").replaceChildren(...restoreRows.map((r) => {
+    const l = document.createElement("label"), c = document.createElement("input"), sp = document.createElement("span"), b = document.createElement("b"), sm = document.createElement("small");
+    c.type = "checkbox"; c.checked = r.on; c.addEventListener("change", () => { r.on = c.checked; syncRestore(); });
+    b.textContent = r.data.title || KINDS[r.data.kind].title;
+    sm.textContent = `${KINDS[r.data.kind].name}${isEn ? ", " : " "}${r.same ? tr("เหมือนในเครื่องอยู่แล้ว") : r.exists ? tr("มีในเครื่องแล้ว") : tr("ยังไม่มีในเครื่อง")}`;
+    sp.append(b, sm); l.append(c, sp);
+    return l;
+  }));
+  restoreMode = "both"; syncRestore();
+  $("restore").hidden = false; $("restore").scrollTop = 0;
+}
+function syncRestore() {
+  const n = restoreRows.filter((r) => r.on).length;
+  showRestoreMode(restoreMode);
+  $("restore-dup").hidden = !restoreRows.some((r) => r.on && r.exists);
+  $("restore-hint").textContent = restoreMode === "both" ? tr("งานจากไฟล์จะเพิ่มเป็นงานใหม่ งานในเครื่องไม่เปลี่ยน") : tr("งานในเครื่องที่ตรงกันจะถูกแทนด้วยงานจากไฟล์ เอาคืนไม่ได้");
+  $("btn-restore-go").textContent = n ? tr("กู้คืน {0} งาน", n) : tr("เลือกอย่างน้อย 1 งาน");
+  $("btn-restore-go").disabled = !n;
+}
+$("restore-close").addEventListener("click", () => { $("restore").hidden = true; });
+$("btn-restore-go").addEventListener("click", () => {
+  const pick = restoreRows.filter((r) => r.on), over = restoreMode === "replace" ? pick.filter((r) => r.exists).length : 0;
+  if (over && !confirm(tr("แทนที่งานเดิมในเครื่อง {0} งานไหม เอาคืนไม่ได้", over))) return;
+  clearTimeout(store._t);
+  let done = 0;
+  for (const [i, r] of pick.entries()) {
+    const replace = r.exists && restoreMode === "replace";
+    const id = r.id && (!r.exists || replace) ? r.id : Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 6);
+    const before = replace ? localStorage.getItem(P_KEY + id) : null;
+    try {
+      localStorage.setItem(P_KEY + id, JSON.stringify({ v: 1, data: r.data }));
+      localStorage.setItem(IDX_KEY, JSON.stringify([{ id, title: r.data.title, kind: r.data.kind, t: r.t }, ...readIndex().filter((p) => p.id !== id)]));
+    } catch (e) {
+      console.warn("restore stopped:", e);
+      if (before) localStorage.setItem(P_KEY + id, before); else localStorage.removeItem(P_KEY + id);
+      break;
+    }
+    if (id === curId) curId = null;    // งานที่เปิดค้างอยู่ถูกแทนแล้ว ห้ามบันทึกของเก่าทับ
+    done++;
+  }
+  $("restore").hidden = true; $("settings").hidden = true; showHome();
+  toast(done === pick.length ? tr("กู้คืน {0} งานแล้ว", done) : tr("กู้คืนได้ {0} จาก {1} งาน พื้นที่ในเครื่องเต็ม", done, pick.length));
+});
+
+// เตือนในหน้าแรกเมื่อมีงานที่แก้หลังสำรองครั้งล่าสุด และไม่ได้สำรองเกิน 30 วัน
+function checkReminder(list) {
+  if (!readNum(FIRST_KEY)) { try { localStorage.setItem(FIRST_KEY, String(Date.now())); } catch (e) { /* ไม่เตือนรอบนี้ */ } }
+  const last = readNum(BK_KEY), since = last || readNum(FIRST_KEY) || Date.now(), days = Math.floor((Date.now() - since) / DAY);
+  const due = settings.remind && days >= REMIND_DAYS && Date.now() > readNum(SNOOZE_KEY) && list.some((p) => p.t > last);
+  $("remind").hidden = !due;
+  if (due) $("remind-text").textContent = last ? tr("ไม่ได้สำรองงานมา {0} วันแล้ว", days) : tr("ยังไม่เคยสำรองงาน ถ้าเครื่องเสียหรือล้างข้อมูล งานจะหาย");
+}
+$("remind-go").addEventListener("click", backupAll);
+$("remind-later").addEventListener("click", () => { $("remind").hidden = true; try { localStorage.setItem(SNOOZE_KEY, String(Date.now() + 7 * DAY)); } catch (e) { /* ครั้งหน้าเตือนใหม่ */ } });
 
 /* ===== START ===== */
 function startCourse(fit) {
@@ -2206,6 +2432,8 @@ migrateOld();
 {
   const cur = localStorage.getItem(CUR_KEY);
   if (!(cur && openStored(cur))) { applyState(false); showHome(); }
+  let back = null; try { back = sessionStorage.getItem("me.openSettings"); sessionStorage.removeItem("me.openSettings"); } catch (e) { /* เปิดตามปกติ */ }
+  if (back) { showHome(); openSettings(); }
 }
 loadFromUrl();
 
@@ -2232,7 +2460,7 @@ if ('serviceWorker' in navigator) {
           if (!newWorker) return;
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              toast('กำลังอัปเดตเป็นเวอร์ชันใหม่...');
+              toast(tr('กำลังอัปเดตเป็นเวอร์ชันใหม่...'));
             }
           });
         });

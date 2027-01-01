@@ -5,6 +5,8 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/lang.js
+  Cache-Control: no-cache
 /move.js
   Cache-Control: no-cache
 /manifest.json
